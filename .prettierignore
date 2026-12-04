@@ -1,0 +1,8 @@
+package-lock.json
+uv.lock
+node_modules
+dist
+.venv
+.tools
+.cache
+Zyrels_Investment_Project_Proposal.md
