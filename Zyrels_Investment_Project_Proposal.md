@@ -810,6 +810,21 @@ Phase order is a recommended implementation sequence. Do not install all future 
 
 Shared Calculation Engine 的基础接口及基本指标在首次使用时建立；Phase 04 扩展复杂研究算法，不要求 Phase 03 重复实现指标。Phase-level priority 不表示该阶段所有高级算法都自动成为 P0；具体算法按其规格确定。
 
+Connection maintenance: MT5 terminal MCP now has an explicit authenticated, read-only handshake check. Broker login and market-data verification remain pending.
+
+### Phase 02 implementation checklist
+
+- [x] Initial Alembic revision for exchanges, instruments, provider symbol mappings and source-attributed OHLCV.
+- [x] US Stocks daily yfinance fetch, exchange validation and provider mapping through sync API.
+- [x] Explicit historical range sync and API readback, with transaction-safe idempotent upsert.
+- [x] Shared DataProvider search/history adapter for US daily equities and full stored-range split refresh. Additional monitor intervals remain Phase 03 scope.
+- [x] Manual Yahoo history extension refreshes the stored/requested union atomically to preserve split-adjustment consistency.
+- [x] Watermark-based manual incremental sync with full-range adjustment revalidation, exchange-calendar missing-session checks and persisted sync job/failure logs.
+- [x] CSV/Parquet API import with column mapping, timezone validation, row counts, duplicate detection, source isolation, quality logs and readback.
+- [x] Data page sync/import controls, row-count feedback, operation history and quality-log query API.
+
+Phase 02 verification: real Yahoo/PostgreSQL history and repeated incremental sync passed; isolated CSV/Parquet, quality and failed-job checks passed. Data page component tests passed. Later in-app browser verification passed for Data controls and the first chart slice, including timezone display and narrow-screen panel behavior. Remaining Phase 03 features are still planned.
+
 ### CSV / Parquet import — Phase 02 acceptance
 
 | ID | Acceptance criterion |
@@ -824,6 +839,173 @@ Shared Calculation Engine 的基础接口及基本指标在首次使用时建立
 | IMP08 | 导入后可通过 API 读取 |
 | IMP09 | 相同文件重复导入不产生重复数据 |
 | IMP10 | 不允许无提示覆盖其他 Provider 数据 |
+
+### Workspace chrome update — explicit user instruction, 2026-12-05
+
+- [x] Remove application header/footer and persistent planned-feature footer controls; preserve chart space.
+- [x] Compact native popup navigation with only Supercharts, Data and Settings; functional workspace actions stay on the right rail.
+- [x] Center application dialogs in the viewport. TradingView-owned dialogs remain controlled and centered by its chart iframe.
+- [x] Final navigation/layout verification: 19 frontend tests, formatting/lint/type checks/build; browser confirmed popup routes/Escape and app modal centering (0px horizontal/vertical offset). Drawing/layout persistence remains user-deferred.
+
+### Region 4 separate tabs / header refinement — 2026-12-05
+
+- [x] Reuse SymbolDetails with a compact lower-panel mode: separate Details/Technicals tabs, only one official widget at a time, keyboard tab navigation and bounded content scrolling.
+- [x] Compact single-row 44px headers and matching filter/sort popup position; full info tabs scroll instead of wrapping. No modification to native regions 1/2/3.
+- [x] 23 frontend tests, lint/type checks/build; final browser and user review recorded separately.
+- [x] Final browser at 1440×900: Details/Technicals switch with one active detail iframe; complete technical gauge/counts, 44px header, single icon rail and no horizontal page overflow. User approval remains pending.
+
+### Regions 4/5 implementation — explicit scope, 2026-12-05
+
+- [x] Preserve 1/2/3 renderer/native control options; only turn off native watchlist/details to replace region 4/5.
+- [x] Custom main panel with existing stored watchlist above official symbol/technical summaries; existing full info component available via rail.
+- [x] One integrated functional icon column; remove formerly independent action rail. Same-row Add/ellipsis, filter/sort popup, selected row, existing source-aware selection/delete and Add chooser preserved.
+- [x] Pointer/keyboard panel resize with LocalStorage width, temporary Zustand panel state, collapse/switch and narrow-screen overlay. Main chart is not remounted by these device/UI operations.
+- [x] 23 frontend tests, formatting/lint/type checks/build; final browser confirmed two sidebar columns/one rail, same-row Add/options, filter/info/collapse/keyboard resize, official lower widgets, centered Add dialog and narrow-screen overlay without overflow.
+- [ ] User UI approval of 4/5 remains pending. Raw TV data extraction, automatic native-to-app symbol synchronization and research/live quote parity are not claimed.
+
+### Numbered workspace / icon cleanup — latest review, 2026-12-05
+
+- [x] Record region names 1 Top Toolbar / 2 Drawing Toolbar / 3 Chart Canvas / 4 Main Sidebar / 5 Icon Sidebar for future orders.
+- [x] Remove no-function Replay/Undo/Redo/Settings/Objects/Analysis app icons and duplicate Add rail icon; keep working list/info/fullscreen/help, Add in list header/Z, Snapshot native.
+- [ ] Replace native watchlist/details with the requested custom two-column 4 + 5 sidebar and consolidate retained actions into its sole icon column. Do not add another external rail or modify approved native chart controls. This is not completed by region naming.
+
+### Confirmed search / external action restoration — 2026-12-05
+
+- [x] Confirm native search target from screenshot: All / All sources with empty-query default results; retain native implementation rather than a research catalog substitute.
+- [x] User confirmed previous action inventory and allowed controls outside TV when internal insertion is unavailable. Provide a separate 44px app action column with circular header-aligned Z; do not overlay/crop approved native controls.
+- [x] Restore direct research list/Add/info/fullscreen/help actions; Object Tree/Data Window and Analysis entries truthfully show pending/unavailable. Replay/Undo/Redo/Settings placeholders keep normal hover/cursor appearance. Native Snapshot remains its camera button.
+- [x] Verification: 22 frontend tests, formatting/lint/type checks/build; browser confirmed direct actions, 0px research modal center offsets, circular header Z and native/widget boundary at x=1396 in a 1440px viewport without overlap/overflow. Native All / All sources and empty-query default results work after Clear; opening search still pre-fills current symbol, so automatic empty initial query remains unresolved.
+- [ ] Native watchlist add/editor/ellipsis parity remains a hosted-widget restriction; research Add is not a substitute for TV list editing. Revised app action placement awaits user UI review.
+
+### Partial UI review and remaining edits — 2026-12-05
+
+- [x] Record explicit approvals, requested revisions and no-comment items in `docs/UI_Layout_Review.md`; link from README and AGENTS.md. Final layout lock is not yet granted.
+- [x] Add direct Z-menu entry for Add to research watchlist while preserving existing research-list/add flow. This edits the app research list, not the native TV market list.
+- [ ] UI-R01–UI-R07: toolbar/rail icon restoration, native watchlist add/ellipsis expectations, circular header Z placement, default symbol-search meaning and visible research entry points require remaining review/integration decisions. Preserve approved native controls.
+
+### Authorized native TradingView workspace — 2026-12-05
+
+User decision: “yes, but need follow tv layout”. Supersedes the earlier fixed custom-header restriction for this approved change.
+
+- [x] One full hosted native chart owns toolbar, Indicators, timeframe/chart-type popups, Snapshot, market watchlist/details and drawings. Remove duplicate custom header, study picker and panel rail.
+- [x] Compact Z navigation remains outside chart controls in the attribution band; Data/Settings and independent research watchlist/info are accessible on demand. App dialogs retain viewport centering.
+- [x] Keep PostgreSQL source-aware research list and backend data/calculation functions intact. TV quotes/list state remain separate; no invented synchronization or fallback.
+- [x] Explicit native-embed limitations retained: market restrictions, responsive sidebar visibility, limited editing/favourites, no full website parity or supported drawing/layout bridge.
+- Verification: 22 frontend tests, formatting/lint/type checks/build passed. Final browser confirmed native indicator search/add, grouped chart types/favourites, timeframe favourite add/remove, watchlist→EUR/USD candles/details, Z menu and centered research modal (0px offsets). Snapshot menu worked; actual download/image-cropping validation was not completed because download approval was declined. No full website-only capability is marked complete.
+
+### Widget First integration audit — 2026-12-05
+
+- [x] Explicit Widget First + fixed-layout rules written to AGENTS.md and README before further UI work.
+- [x] Check current native components, including official Advanced Chart Web Component and live attribute updates. Record supported surfaces and missing integration interfaces in README.
+- [ ] Native Indicators / timeframe / chart-type popups at existing external buttons: no documented open-dialog bridge found. Native watchlist is embedded inside the chart rather than detachable into the existing sidebar.
+- [ ] User decision required before changing the fixed layout to use the native chart toolbar and embedded watchlist. No layout change or imitation native-control expansion made during this audit.
+- Documentation-only audit: formatting checked; unchanged UI not reopened or repeatedly tested. This is not completion of native-control integration.
+
+### Fixed layout / TradingView visual styling — explicit instruction, 2026-12-05
+
+- [x] Record fixed-layout rule in AGENTS.md and README: no structural/position/dimension changes without explicit user instruction, including during bug fixes.
+- [x] Apply TradingView's published system font stack and matching typography hierarchy; thin consistent icons, direct Bars/Candles/Area shortcuts, selected-grey state and dropdown. Preserve existing functionality and 48px header/sidebar geometry.
+- [x] Unimplemented toolbar buttons use normal appearance with pointer/hover feedback and truthful Planned tooltips, rather than disabled/faded styling. Functional loading/validation disables remain valid.
+- [x] 23 frontend tests, formatting/lint/type checks/build; final browser confirmed 48px header/rail alignment, no overflow and normal enabled pointer styling for placeholder Snapshot.
+- Placeholder styling does not complete the underlying pending functions.
+
+### Preserve approved layout — explicit correction, 2026-12-05
+
+Supersedes the attempted native-toolbar rollback below. User explicitly requires keeping the approved layout while fixing functionality.
+
+- [x] Restore upper-left Z, full-width app header and unchanged single sidebar/rail structure below it. Hide hosted top toolbar to avoid layout replacement.
+- [x] Chart type uses documented style configuration; Indicators opens a supported study configuration picker (Moving Average/ROC/Stochastic RSI). This limited picker does not claim native full-library dialog parity. Configuration changes remount the widget and may reset drawings/settings.
+- [x] Preserve watchlist + chooser fix, exact source-aware add payload, duplicate/loading/error/empty states. Remove duplicate chevron.
+- [x] 23 frontend tests, lint/type checks/production build passed. Final browser confirmed upper-left Z/full-width 48px header, single sidebar/rail, line selection, MA study/value and watchlist chooser; restored Candles after testing. No new watchlist rows were written during browser validation.
+- [ ] Snapshot/export remains unresolved with the external header. Do not relocate controls or change layout to work around it without user instruction.
+
+### Chart regression correction — 2026-12-05
+
+Supersedes the disabled custom-header iteration below.
+
+- [x] Restore native hosted toolbar for working Indicators, candle/line/other chart types, timeframe selection and Snapshot. Remove custom disabled replacements and duplicate chevron rather than impersonating native commands.
+- [x] Keep one application sidebar/rail below the native toolbar, preserving full widget sizing/attribution. Exact website header parity cannot override functioning native controls. Z navigation uses the upper-right app slot.
+- [x] Watchlist + opens a source-aware stored-series chooser independently of app/widget selection. Explicit duplicates, loading/error/empty states; existing watchlist endpoint and backend preserved.
+- [ ] Object Tree / crosshair Data Window and dependable drawing/layout persistence remain pending as previously recorded.
+
+### Unified workspace correction — explicit user instruction, 2026-12-05
+
+Supersedes the native-panel layout iteration below. The user permits placeholder buttons where existing functionality is unavailable.
+
+- [x] One full-width header, left drawing toolbar, chart, one resizable sidebar and one right icon rail. Z menu at upper-left; sidebar/rail below header.
+- [x] Use documented hide_top_toolbar / empty watchlist / details=false embed configuration to remove duplicate hosted header and panels.
+- [x] Keep marked header positions. Functional app symbol/interval configuration and browser fullscreen; unsupported Chart type, Indicators, Replay, Undo/Redo, Settings and Snapshot buttons disabled/Planned. No unsupported commands or iframe manipulation.
+- [x] Compact saved research watchlist with separate Last/Chg/Chg% columns, existing source-aware selection/add/delete/filter/sort and tooltips for provenance. Sidebar navigation replaces modal-based workspace panels.
+- [x] Object Tree / Data Window placeholder tabs with explicit unavailable state, no fabricated chart values. Official symbol-information widgets reuse the sidebar.
+- [x] Final checks: 20 frontend tests, formatting/lint/type checks/build. Desktop browser confirmed one header/rail, sidebar tabs, stored-price rows, Z menu and real AAPL 4-hour candles after interval change. Sidebar/rail y=48..900 at 1440×900, no page overflow. Narrow sidebar uses an overlay rather than compressing the chart.
+- [ ] Actual Object Tree / crosshair Data Window functionality remains unsupported/pending. Placeholder controls do not satisfy functional acceptance. Drawing/layout persistence remains deferred.
+
+### Native workspace panels — user layout refinement, 2026-12-05
+
+- [x] Use documented hosted widget `watchlist` and `details` options for TradingView-owned market rows and in-chart symbol switching. Keep Light theme and a single responsive chart/panel container.
+- [x] Remove the duplicate permanent application watchlist sidebar. Preserve the custom PostgreSQL research watchlist in an on-demand modal, including source-aware selection and add/delete.
+- [x] Position application menu/action rail below the chart toolbar; retain the required attribution beneath the widget.
+- [ ] Full website Object Tree / crosshair Data Window with candle/indicator values: no documented free hosted widget configuration/API. Symbol Details is not a replacement. Do not extract iframe data or substitute research candles as TV crosshair values.
+- [x] Verification: 19 frontend tests, formatting/lint/type checks/build. Final browser confirmed native quote rows and EUR/USD switching/candles, saved research modal/Escape, 40px toolbar alignment and no horizontal overflow. At 622px the widget hides the native sidebar. Full website column controls are not provided (native embed shows Symbol/Last/Chg%); Malaysia remains restricted.
+- Native TradingView watchlist edits/quotes do not synchronize to Zyrels PostgreSQL or notify app selection. Full website parity is not claimed; drawing/layout persistence remains separately deferred.
+
+### Component reuse principle — explicit user instruction, 2026-12-05
+
+**Widget First, Custom Only When Necessary.** This policy governs implementation choices within the requested phase scope and is enforced through `AGENTS.md`.
+
+| Area | Ownership / implementation preference |
+| --- | --- |
+| Standard financial display and interaction | Prefer supported official TradingView widgets. Check current capabilities before building custom UI. Includes chart/drawing/indicator UI, symbol/company/fundamental display, basic technical summaries, calendar/news, market overview/quotes, heatmaps, forex tables and standard screening where suitable. |
+| Existing application components | Preserve working navigation, workspace layout, custom watchlist, Data and Settings when replacement provides no meaningful benefit. |
+| Quantitative research and business logic | Zyrels owns independent raw datasets, shared calculations, technical intelligence, custom research screening, strategy/backtesting, prediction/forecasting and evaluation. |
+
+Widget displays do not replace raw-data ingestion or research calculations. Availability, licensing, data delay, supported synchronization/persistence and custom-overlay limits must be checked and documented. Use official configuration only; do not scrape widget data or call undocumented internals. New custom UI requires a concrete unmet requirement. The candidate list is not an instruction to build all widgets or advance phases.
+
+- [x] Reuse policy recorded in repository instructions and component ownership documented.
+- [x] Existing Advanced Chart options, script URL and symbol/interval mappings centralized.
+
+### Chart implementation update — explicit user instruction, 2026-12-05
+
+This chart-only change supersedes the previous Lightweight Charts implementation. Research ingestion/provider/calculation requirements remain unchanged.
+
+- [x] Official TradingView Advanced Chart Widget, built-in data, Light theme, responsive container.
+- [x] Native indicators, drawings, symbol search, timeframe/chart settings replace duplicate host controls and dialogs.
+- [x] One-way watchlist selection via explicit TradingView symbol/interval options. Reinitialization may reset unsaved widget state.
+- [x] US/MY/Forex/Gold market entry points, subject to widget availability; no change to research provider readiness.
+- [x] Remove Lightweight Charts dependency and obsolete manual frontend renderer/drawing state.
+- [x] Document cross-origin keyboard, layout persistence and custom-overlay limitations. Backend OHLCV/schema/providers preserved.
+- [x] Final checks: 14 frontend tests, formatting/lint/type checks/build. Browser verified US/FX/Gold quotes, native chart dialogs/drawing commands, Cmd+Z and resize.
+- Widget limitations observed: MYX:MAYBANK is restricted to TradingView's main site; EMA's external Pine service request failed in the test environment. Full indicator/clipboard parity is not claimed. No custom feed/overlay fallback was added.
+
+### Pending task — reliable drawing/layout persistence
+
+- [ ] **Deferred by user on 2026-12-05; ignore for current work.** Evaluate an officially supported chart integration that can save/load drawings and layouts, with existing Supabase PostgreSQL as the preferred long-term storage.
+- Current free TradingView Widget drawings/settings may be lost on external symbol changes or page reloads. There is no supported application save/load bridge in the current implementation.
+- This requirement remains pending, not completed. Do not replace the chart integration or build duplicate drawing tools for this task unless the user explicitly reactivates it. Continue other authorized work without treating it as a current blocker.
+
+### Phase 03 — official symbol-information display slice
+
+- [x] On-demand Symbol Info and Technical Analysis using official TradingView widgets, not custom financial/technical presentation.
+- [x] Company Profile and Fundamental Data tabs for mapped stocks; excluded for Forex/Gold.
+- [x] Shared Light-theme configuration, explicit app-symbol/interval mapping, embed lifecycle/retry/cleanup and attribution.
+- [x] One active detail widget at a time, chart preserved while opening/switching/closing, accessible tabs and existing modal.
+- [x] Document one-way synchronization, market restrictions, delivery-versus-data state and separation from independent backend research ingestion.
+- [x] Final verification: 17 frontend tests, formatting/lint/type checks/build; browser confirmed four AAPL information widgets, EUR/USD info and two-tab gating, Escape, detail cleanup and main-chart iframe preservation. Broader Phase 03 gaps/MT5 deferral remain as documented.
+
+### Phase 03 implementation progress
+
+- [x] Stored-series selection and Lightweight Charts candlesticks/volume, with explicit provider, timeframe, price basis and last-bar date.
+- [x] Display timezone formatting preserves candle timestamps and aggregation.
+- [x] Initial chart view focuses on latest candles with readable bar spacing and historical pan/zoom.
+- [x] Shared Python EMA/SMA, Wilder RSI/ATR and configurable MACD with closed-series validation and null warm-up.
+- [x] PostgreSQL watchlist/layout and time-price drawings, revision conflict checks and session Undo/Redo.
+- [x] Focused Symbol, Indicators, Layout, Drawing Manager and Chart Data modals keep permanent control rows off the chart.
+- [x] Real US/Malaysia Yahoo search, persisted native/derived interval provenance and source-isolated pagination verified against PostgreSQL.
+- [x] Watchlist stored close/change/change %, symbol/company filter and sorting.
+- [x] Date ranges, crosshair OHLC/volume and saved log/auto price-scale settings.
+- [x] Local scheduled market state with UTC as-of, holiday/DST/early-close/Bursa lunch handling; quote delay explicitly unknown.
+- [x] Browser acceptance of stock history/ranges, MY timeframe switching, watchlist filtering/sorting, EMA overlays, layout scale reload, drawing edit/Undo/Redo and ruler. Tablet/mobile watchlist uses a modal.
+- [ ] Sequential Forex/Gold expansion through MT5, deferred at the user's request. Phase 03 is not complete.
 
 ### Phase 01 — frozen implementation scope
 
@@ -932,3 +1114,30 @@ EMA Flip 初步候选：EMA5 穿越 EMA10/20/50/100/200，支持 Bullish/Bearish
 | Core features | Market Monitor, Analysis, Screener, Backtesting, Prediction, Forecasting |
 
 This document is the consolidated proposal, not evidence that production functionality has been implemented. Provider prices, quotas, coverage, data licenses, actual database schema, model performance, browser behavior and performance targets require validation. No credentials are included. The previous visual examples are represented here as text layout and functional specifications for Markdown/Codex use.
+
+
+### Whole-panel switching correction — latest user instruction, 2026-12-05
+
+- [x] Watchlist header approved by the user; preserve its layout and actions.
+- [x] Region 5 list/info icons switch the entire region 4: Watchlist alone or Symbol information alone. Remove the lower summary split and obsolete compact-summary mode/styles.
+- [x] Reuse existing full information tabs and official widgets. Keep only one active widget; watchlist mode mounts none. Preserve region 1/2/3, resize/collapse behaviour and research data functions.
+- [x] 23 frontend tests, formatting, lint, types and production build passed. Tests cover mutual exclusion, widget switching and preservation of the main chart node.
+- [ ] User review of corrected whole-panel switching; no overall UI approval claimed.
+
+
+### Header spacer and nested-tab correction — latest instruction
+
+- [x] Remove nested information tabs. Info shows official supported widgets in one scrollable panel; Watchlist remains a separate full-height mode.
+- [x] Remove the 40px main-panel top offset on desktop and narrow overlays. The Watchlist header now aligns with the workspace top; preserve its approved title/Add/options design. Move its options popup anchor accordingly.
+- [x] Remove the long information introduction; keep app-selection/provenance limitations in the symbol tooltip. No native chart/toolbar/drawing changes.
+- [ ] User visual approval remains pending.
+
+
+### Research Data Window — explicit user scope, 2026-12-05
+
+- [x] Data Window only, no Object Tree. Existing region-5 table icon opens the new full-height region-4 panel; preserve native 1/2/3, Watchlist and Info.
+- [x] Screenshot-style grouped date/time, OHLCV, bar change and volume; Python EMA 20/50/100/200 and BB 20 SMA ± 2σ. BB uses population deviation; null warm-up, observed closed bars only, no future leakage. Reuse the existing indicators API; additive output fields, no schema/provider changes.
+- [x] Exact app symbol/timeframe mapping, explicit source/basis choice for ambiguous series, selectable closed candle and UTC-to-KL display. No native crosshair connection or native indicator extraction claimed.
+- [x] Real loading/empty/error states, provenance and independent chart loading. Tests cover timestamp alignment, null volume/warm-up, source ambiguity, missing matches and indicator failure.
+- [x] 27 frontend tests, 4 Python indicator tests, lint/types/format/build passed. Final browser confirmed real stored AAPL values, historical bar switching/latest restoration, one rail and no page overflow. Display rounding polished after visual check; no database writes.
+- [ ] User visual approval remains pending.

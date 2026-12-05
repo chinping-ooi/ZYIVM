@@ -14,6 +14,7 @@ import { Button } from '../components/ui/button';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { EmptyState } from '../components/common/EmptyState';
 import { useSystemStatus } from '../hooks/useSystemStatus';
+import { DataOperations } from '../components/data/DataOperations';
 import { checkConnections } from '../services/api';
 
 export function SystemPage({ settings = false }: { settings?: boolean }) {
@@ -60,7 +61,7 @@ export function SystemPage({ settings = false }: { settings?: boolean }) {
           <p>
             Configured services are checked once at backend startup. Check connections runs a
             read-only check again. Results expire after 5 minutes; checks within 60 seconds reuse
-            the last result. Data synchronization remains off.
+            the last result. History sync and file imports run only when requested on this page.
           </p>
         </div>
       </div>
@@ -133,10 +134,18 @@ export function SystemPage({ settings = false }: { settings?: boolean }) {
           ))}
         </section>
       )}
+      {!settings && data && (
+        <DataOperations
+          databaseConfigured={data.components.some(
+            (c) => c.id === 'database' && c.state !== 'configuration_required',
+          )}
+          yahooEnabled={data.components.some((c) => c.id === 'yfinance' && c.state !== 'disabled')}
+        />
+      )}
       <div className="settings-grid">
         <section className="detail-card">
           <div className="section-heading">
-            <h2>{settings ? 'Display & configuration' : 'Next: US Stocks'}</h2>
+            <h2>{settings ? 'Display & configuration' : 'US Stocks data'}</h2>
             <CircleHelp size={17} />
           </div>
           {settings ? (
@@ -163,13 +172,11 @@ export function SystemPage({ settings = false }: { settings?: boolean }) {
           ) : (
             <>
               <p>
-                The first data slice connects yfinance → PostgreSQL → API → chart → shared
-                indicators.
+                Yahoo daily sync and CSV / Parquet imports persist source-attributed candles in
+                PostgreSQL.
               </p>
-              <span className="small-tag">Phase 02 · Not implemented</span>
               <p className="card-note">
-                CSV / Parquet imports and data validation are included in Phase 02. No market data
-                is fabricated.
+                Supercharts displays stored candles and volume. Indicators remain planned.
               </p>
             </>
           )}

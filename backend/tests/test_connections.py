@@ -153,3 +153,73 @@ def test_expired_results_are_distinguished_from_unchecked(
         assert component.checked_at is not None
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    ("usable", "expected"), [(True, "connected"), (False, "unavailable")]
+)
+def test_yahoo_check_status(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, usable: bool, expected: str
+) -> None:
+    from unittest.mock import Mock
+
+    import pandas as pd
+
+    history = Mock(return_value=pd.DataFrame({"Close": [100.0] if usable else []}))
+    ticker = Mock(return_value=Mock(history=history))
+    monkeypatch.setattr("app.providers.yahoo.yfinance.Ticker", ticker)
+    settings.yfinance_enabled = True
+    checker = ConnectionChecks(settings, Database(settings))
+
+    def yahoo_state(status):
+        return next(
+            component.state
+            for component in status.components
+            if component.id == "yfinance"
+        )
+
+    assert yahoo_state(checker.status()) == "not_checked"
+
+    async def run() -> None:
+        assert yahoo_state(await checker.check()) == expected
+        assert yahoo_state(await checker.check()) == expected
+
+    asyncio.run(run())
+    ticker.assert_called_once_with("AAPL")
+    history.assert_called_once()
+
+
+@pytest.mark.parametrize("http_status", [200, 401])
+def test_mt5_authenticated_handshake(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, http_status: int
+) -> None:
+    settings.mt5_enabled = True
+    settings.mt5_mcp_api_key = SecretStr("test-mcp-key")
+    original_client = httpx.AsyncClient
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert str(request.url) == "http://127.0.0.1:22346/mcp"
+        assert request.headers["Authorization"] == "Bearer test-mcp-key"
+        assert b'"method":"initialize"' in request.content
+        return httpx.Response(
+            http_status,
+            json={"jsonrpc": "2.0", "id": 1, "result": {"serverInfo": {"name": "MT5"}}},
+        )
+
+    def local_client(**kwargs):
+        return original_client(transport=httpx.MockTransport(handler), **kwargs)
+
+    monkeypatch.setattr(httpx, "AsyncClient", local_client)
+
+    async def run() -> None:
+        checker = ConnectionChecks(settings, Database(settings))
+        result = await checker.check()
+        mt5 = next(c for c in result.components if c.id == "mt5")
+        assert mt5.state == ("connected" if http_status == 200 else "unavailable")
+        assert "test-mcp-key" not in result.model_dump_json()
+        if http_status == 200:
+            assert "Broker login and market data have not been verified" in mt5.message
+        else:
+            assert "401" in mt5.message
+
+    asyncio.run(run())

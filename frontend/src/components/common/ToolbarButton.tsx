@@ -5,6 +5,7 @@ type ToolbarButtonProps = {
   icon: LucideIcon;
   label: string;
   disabled?: boolean;
+  planned?: boolean;
   active?: boolean;
   onClick?: () => void;
   iconOnly?: boolean;
@@ -14,11 +15,12 @@ export function ToolbarButton({
   icon: Icon,
   label,
   disabled,
+  planned = disabled,
   active,
   onClick,
   iconOnly,
 }: ToolbarButtonProps) {
-  const accessibleLabel = disabled ? `${label} · Planned` : label;
+  const accessibleLabel = planned ? `${label} · Planned` : label;
   return (
     <Button
       variant="ghost"

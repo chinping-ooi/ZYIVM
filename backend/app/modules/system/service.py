@@ -15,12 +15,7 @@ def provider_statuses(settings: Settings) -> list[ComponentStatus]:
             "mt5",
             "MetaTrader 5",
             settings.mt5_enabled,
-            bool(
-                settings.mt5_terminal_path.strip()
-                and settings.mt5_login.strip()
-                and settings.mt5_password.get_secret_value().strip()
-                and settings.mt5_server.strip()
-            ),
+            bool(settings.mt5_mcp_api_key.get_secret_value().strip()),
         ),
         (
             "twelve_data",
@@ -83,7 +78,7 @@ def system_status(settings: Settings) -> SystemStatus:
     return SystemStatus(
         app_name=settings.app_name,
         version=VERSION,
-        phase="Phase 01 · Foundation",
+        phase="Phase 03 · Market Monitor",
         timezone=settings.app_timezone,
         checked_at=datetime.now(UTC),
         components=components + provider_statuses(settings),

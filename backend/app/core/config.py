@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     twelve_data_api_key: SecretStr = SecretStr("")
     twelve_data_minute_limit: int = Field(default=8, gt=0)
     twelve_data_daily_limit: int = Field(default=800, gt=0)
+    mt5_mcp_api_key: SecretStr = SecretStr("")
     mt5_enabled: bool = False
     mt5_terminal_path: str = ""
     mt5_login: str = ""

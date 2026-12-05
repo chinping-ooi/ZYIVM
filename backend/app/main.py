@@ -11,6 +11,8 @@ from starlette.exceptions import HTTPException
 from app.common.errors import AppError, handle_app_error
 from app.core.config import Settings, get_settings
 from app.core.database import Database
+from app.modules.market.routes import router as market_router
+from app.modules.monitor.routes import router as monitor_router
 from app.modules.system.connections import ConnectionChecks
 from app.modules.system.schemas import ProviderStatuses, SystemStatus
 from app.modules.system.service import VERSION, provider_statuses
@@ -32,6 +34,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             database.dispose()
 
     app = FastAPI(title=settings.app_name, version=VERSION, lifespan=lifespan)
+    app.include_router(market_router)
+    app.include_router(monitor_router)
     app.state.settings = settings
     app.state.database = database
     app.state.storage = StorageService(settings)

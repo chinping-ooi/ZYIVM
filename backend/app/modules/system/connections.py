@@ -1,4 +1,5 @@
 import asyncio
+import json
 from datetime import UTC, datetime
 from time import monotonic
 from urllib.parse import quote
@@ -10,6 +11,7 @@ from app.core.config import Settings
 from app.core.database import Database
 from app.modules.system.schemas import ComponentStatus, SystemStatus
 from app.modules.system.service import system_status
+from app.providers.yahoo import check_yahoo_history
 
 
 class ConnectionChecks:
@@ -59,7 +61,15 @@ class ConnectionChecks:
             for component in components
             if component.state == "not_checked"
             and component.id
-            in {"database", "storage", "twelve_data", "sec_edgar", "fred"}
+            in {
+                "database",
+                "storage",
+                "yfinance",
+                "mt5",
+                "twelve_data",
+                "sec_edgar",
+                "fred",
+            }
         ]
         results = await asyncio.gather(
             *(self._probe(component, client) for component in candidates)
@@ -75,6 +85,57 @@ class ConnectionChecks:
             if component.id == "database":
                 await asyncio.wait_for(asyncio.to_thread(self._check_database), 10)
                 message = "PostgreSQL SELECT 1 succeeded. No tables were changed."
+            elif component.id == "mt5":
+                key = self.settings.mt5_mcp_api_key.get_secret_value().strip()
+                async with httpx.AsyncClient(
+                    timeout=5, trust_env=False, follow_redirects=False
+                ) as mt5_client:
+                    response = await mt5_client.post(
+                        "http://127.0.0.1:22346/mcp",
+                        headers={
+                            "Authorization": f"Bearer {key}",
+                            "Accept": "application/json, text/event-stream",
+                        },
+                        json={
+                            "jsonrpc": "2.0",
+                            "id": 1,
+                            "method": "initialize",
+                            "params": {
+                                "protocolVersion": "2025-03-26",
+                                "capabilities": {},
+                                "clientInfo": {"name": "Zyrels", "version": "0.1"},
+                            },
+                        },
+                    )
+                    response.raise_for_status()
+                    if "text/event-stream" in response.headers.get("content-type", ""):
+                        payload = next(
+                            (
+                                json.loads(line[5:].strip())
+                                for line in response.text.splitlines()
+                                if line.startswith("data:")
+                            ),
+                            {},
+                        )
+                    else:
+                        payload = response.json()
+                    result = (
+                        payload.get("result", {}) if isinstance(payload, dict) else {}
+                    )
+                    if not isinstance(result, dict) or not result.get("serverInfo"):
+                        state = "unavailable"
+                        message = "MT5 MCP handshake failed validation."
+                    else:
+                        message = (
+                            "MT5 terminal MCP authenticated. "
+                            "Broker login and market data have not been verified."
+                        )
+            elif component.id == "yfinance":
+                if await asyncio.wait_for(asyncio.to_thread(check_yahoo_history), 10):
+                    message = "Yahoo Finance returned an AAPL daily history sample."
+                else:
+                    state = "unavailable"
+                    message = "Yahoo Finance returned no usable AAPL daily history."
             else:
                 response = await self._request(component.id, client)
                 response.raise_for_status()

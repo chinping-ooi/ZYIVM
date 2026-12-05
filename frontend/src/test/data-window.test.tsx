@@ -1,0 +1,126 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { ResearchDataWindow } from '../components/chart/ResearchDataWindow';
+import {
+  fetchCandles,
+  fetchIndicators,
+  fetchStoredSeries,
+  type StoredSeries,
+} from '../services/market';
+
+vi.mock('../services/market', async (original) => ({
+  ...(await original<typeof import('../services/market')>()),
+  fetchStoredSeries: vi.fn(),
+  fetchCandles: vi.fn(),
+  fetchIndicators: vi.fn(),
+}));
+const series: StoredSeries = {
+  instrument_id: '1',
+  symbol: 'AAPL',
+  name: 'Apple',
+  exchange: 'XNAS',
+  currency: 'USD',
+  provider_id: 'yfinance',
+  timeframe: '1D',
+  price_basis: 'split_adjusted',
+  first_time: '2026-01-01T14:30:00Z',
+  last_time: '2026-01-02T14:30:00Z',
+  updated_at: '2026-01-03T00:00:00Z',
+  candle_count: 2,
+};
+function mount(symbol = 'NASDAQ:AAPL') {
+  return render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}
+    >
+      <ResearchDataWindow symbol={symbol} interval="D" />
+    </QueryClientProvider>,
+  );
+}
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(fetchStoredSeries).mockResolvedValue([series]);
+  vi.mocked(fetchCandles).mockResolvedValue([
+    {
+      ...series,
+      open_time: series.first_time,
+      open: 10,
+      high: 14,
+      low: 9,
+      close: 12,
+      volume: null,
+      is_closed: true,
+    },
+    {
+      ...series,
+      open_time: series.last_time,
+      open: 12,
+      high: 16,
+      low: 11,
+      close: 15,
+      volume: 1234,
+      is_closed: true,
+    },
+    {
+      ...series,
+      open_time: '2026-01-03T14:30:00Z',
+      open: 15,
+      high: 18,
+      low: 14,
+      close: 17,
+      volume: 3,
+      is_closed: false,
+    },
+  ]);
+  vi.mocked(fetchIndicators).mockResolvedValue([
+    { open_time: series.first_time, ema_20: null, bb_basis: null },
+    {
+      open_time: series.last_time,
+      ema_20: 13,
+      ema_50: null,
+      bb_basis: 12.5,
+      bb_upper: 16,
+      bb_lower: 9,
+    },
+  ]);
+});
+it('aligns closed candle OHLCV and Python outputs by UTC timestamp and switches historical bars', async () => {
+  mount();
+  const ohlcv = await screen.findByRole('region', { name: 'OHLCV' });
+  expect(ohlcv).toHaveTextContent('1,234');
+  expect(ohlcv).toHaveTextContent('3 (25%)');
+  expect(screen.getByText('22:30')).toBeInTheDocument();
+  expect(await screen.findByRole('region', { name: 'EMA values' })).toHaveTextContent('13');
+  fireEvent.change(screen.getByLabelText('Research candle'), {
+    target: { value: series.first_time },
+  });
+  expect(within(ohlcv).getByText('Volume').nextElementSibling).toHaveTextContent('—');
+  expect(screen.getByRole('region', { name: 'EMA values' })).not.toHaveTextContent('13');
+  expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+  expect(screen.queryByText('Object Tree')).not.toBeInTheDocument();
+});
+it('requires explicit source/basis selection when multiple exact series match', async () => {
+  vi.mocked(fetchStoredSeries).mockResolvedValue([series, { ...series, price_basis: 'raw' }]);
+  mount();
+  await screen.findByLabelText('Research source');
+  expect(fetchCandles).not.toHaveBeenCalled();
+  expect(fetchIndicators).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText('Research source'), {
+    target: { value: '1|yfinance|1D|raw' },
+  });
+  await waitFor(() =>
+    expect(fetchCandles).toHaveBeenCalledWith(expect.objectContaining({ price_basis: 'raw' })),
+  );
+});
+it('shows no matching research series without substituting another symbol or timeframe', async () => {
+  mount('OANDA:XAUUSD');
+  expect(await screen.findByText(/No stored research series/)).toBeInTheDocument();
+  expect(fetchCandles).not.toHaveBeenCalled();
+});
+it('reports indicator failure while retaining actual OHLCV', async () => {
+  vi.mocked(fetchIndicators).mockRejectedValue(new Error('Indicator history exceeds limit'));
+  mount();
+  expect(await screen.findByRole('alert')).toHaveTextContent('Indicator history exceeds limit');
+  expect(await screen.findByRole('region', { name: 'OHLCV' })).toHaveTextContent('1,234');
+});

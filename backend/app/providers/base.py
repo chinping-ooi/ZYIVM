@@ -66,6 +66,7 @@ class ProviderInstrument(BaseModel):
     name: str
     exchange: str | None = None
     currency: str
+    timezone: str | None = None
 
 
 class DataProvider(ABC):

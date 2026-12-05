@@ -13,6 +13,10 @@ dependencies = [
     "httpx>=0.28,<1",
     "supabase>=2.15,<3",
     "tzdata>=2025.2",
+    "yfinance>=1,<2",
+    "pyarrow>=21,<24",
+    "python-multipart>=0.0.20,<1",
+    "exchange-calendars>=4.11,<5",
 ]
 
 [dependency-groups]

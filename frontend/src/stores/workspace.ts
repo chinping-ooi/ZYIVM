@@ -1,18 +1,21 @@
 import { create } from 'zustand';
-import { DEFAULT_INSTRUMENT, type Timeframe } from '../constants/market';
 
+type ChartSelection = { symbol: string; interval: string };
+export type WorkspaceDialog =
+  'research-watchlist' | 'add-watchlist' | 'details' | 'data-window' | 'help' | null;
 type WorkspaceState = {
-  instrument: typeof DEFAULT_INSTRUMENT;
-  timeframe: Timeframe;
-  timezone: string;
-  setTimeframe: (timeframe: Timeframe) => void;
-  setTimezone: (timezone: string) => void;
+  sidebarPanel: 'watchlist' | 'info' | 'data' | null;
+  setSidebarPanel: (sidebarPanel: 'watchlist' | 'info' | 'data' | null) => void;
+  chartSelection: ChartSelection;
+  setChartSelection: (selection: ChartSelection) => void;
+  dialog: WorkspaceDialog;
+  setDialog: (dialog: WorkspaceDialog) => void;
 };
-
 export const useWorkspace = create<WorkspaceState>((set) => ({
-  instrument: DEFAULT_INSTRUMENT,
-  timeframe: '1D',
-  timezone: 'Asia/Kuala_Lumpur',
-  setTimeframe: (timeframe) => set({ timeframe }),
-  setTimezone: (timezone) => set({ timezone }),
+  sidebarPanel: 'watchlist',
+  setSidebarPanel: (sidebarPanel) => set({ sidebarPanel }),
+  chartSelection: { symbol: 'NASDAQ:AAPL', interval: 'D' },
+  setChartSelection: (chartSelection) => set({ chartSelection }),
+  dialog: null,
+  setDialog: (dialog) => set({ dialog }),
 }));
