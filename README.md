@@ -125,7 +125,7 @@ Hosted display widgets do not supply raw datasets to the research engine. Centra
 - US MICs map to NASDAQ/NYSE/AMEX. The existing Yahoo `1155.KL` maps explicitly to `MYX:MAYBANK`; unknown Bursa aliases are not guessed. Use TradingView's built-in search for other instruments. Market shortcuts offer US Stocks, Malaysia Stocks, Forex and Gold with explicit source prefixes, subject to embed/data availability, geography, licensing and delay. TradingView data is separate from yfinance/MT5; provider provenance and price adjustment settings are not interchangeable.
 - TradingView controls drawing editing, object management, its dialogs and chart settings. Click inside the chart for any supported Undo/Redo, copy/paste, Delete and other native shortcuts. The host adds no global keyboard interception, clipboard bridge or unsupported iframe API. Shortcut/layout/object-tree availability follows the embedded widget and browser; parity with the full TradingView website or licensed Advanced Charts library is not promised.
 - External symbol changes, retries and page reloads recreate the free widget. Unsaved drawings, selected indicators and other widget state may reset. There is no application PostgreSQL save/restore bridge for widget layouts or drawings. Previously saved research layouts/drawings remain in the database; the widget does not render them.
-- Custom Python analysis/prediction/forecast overlays, custom Pine scripts and strategies cannot be injected into this widget. The [official FAQ](https://www.tradingview.com/widget-docs/faq/general/) documents widget customization limits. Research OHLCV ingestion, import, providers, APIs, schema and Python calculation engine are preserved for future analysis/backtesting. The Data page remains available.
+- Custom Python analysis/prediction/forecast overlays, custom Pine scripts and strategies cannot be injected into this widget. The [official FAQ](https://www.tradingview.com/widget-docs/faq/general/) documents widget customization limits. Research OHLCV ingestion, import, providers, APIs, schema and Python calculation engine are preserved for future analysis/backtesting. Data operations are available in Settings.
 - Loading/error/retry UI detects embed/frame delivery, not the success of an individual symbol's market data. TradingView itself displays symbol/data availability errors. No backend quote is substituted.
 
 The Phase 03 notes later in this document record the previous manual-chart implementation and its historical verification. The widget integration above supersedes those chart-rendering and chart-control notes; the research-data infrastructure remains unchanged.
@@ -167,7 +167,7 @@ Local US Stocks daily history is available through yfinance and PostgreSQL.
 - Daily labels use Yahoo exchange-local midnight converted to UTC. Current-session rows are omitted. Writes validate the entire response before opening a transaction and upsert the requested range atomically.
 - Each Yahoo sync refreshes the union of the requested range and stored daily history in one transaction. A PostgreSQL advisory lock serializes concurrent syncs for the same Yahoo symbol. This keeps historical split adjustments consistent while extending history. Background scheduling is disabled. Incremental sync extends the saved series using its database watermark and deliberately revalidates the stored range for split changes.
 
-The Data page exposes these operations with success, error and row-count feedback. Leave Start date blank for `POST /api/v1/market/sync/yfinance/incremental`, which accepts `symbol` and exclusive `end`. Initial history must already exist. Each request extends from the saved watermark while refreshing stored history for split consistency. This strategy trades download size for a consistent adjusted series.
+Settings exposes these operations with success, error and row-count feedback. Leave Start date blank for `POST /api/v1/market/sync/yfinance/incremental`, which accepts `symbol` and exclusive `end`. Initial history must already exist. Each request extends from the saved watermark while refreshing stored history for split consistency. This strategy trades download size for a consistent adjusted series.
 
 `GET /api/v1/market/jobs` returns recent persisted sync/import jobs and their completion or sanitized failure log. A running job has unconfirmed completion and may require review after a process interruption. Candle writes commit atomically, and retries upsert the same series. If data was committed but audit completion fails, the API explicitly reports this partial outcome.
 
@@ -203,7 +203,7 @@ Imports support US equities on XNAS, XNYS and XASE with USD currency. The `impor
 
 The response reports `received`, `written`, `failed`, `duplicates` and up to 100 issue descriptions. Identical duplicates are collapsed. Conflicting duplicates count as both failed and duplicate, preserving the first valid row. Invalid rows are excluded and recorded in `zyinv_data_quality_logs` in the same transaction as valid rows. Reimporting upserts the same source series. A later valid import may update values within that source series.
 
-Limits are 10 MiB per file and 100000 rows, with a 100 MiB decoded Parquet metadata limit. No upload is retained in Storage. Use the Data page upload form for manual imports and operation history.
+Limits are 10 MiB per file and 100000 rows, with a 100 MiB decoded Parquet metadata limit. No upload is retained in Storage. Use the upload form in Settings for manual imports and operation history.
 
 ## Phase 02 database setup
 
@@ -299,3 +299,29 @@ The panel requires an exact app symbol/timeframe match. Multiple provider/price-
 BB calculation: close SMA(20), population standard deviation over the same 20 observed closed bars, upper/lower = basis ± 2σ; no future bars or session filling. EMA keeps the existing SMA seed. These research values do not follow the hosted TradingView crosshair or its internal symbol/indicator changes. No Object Tree is included.
 
 Verification: 27 frontend tests, 4 Python indicator tests, frontend/backend lint/types, formatting and frontend production build passed. Final browser verified real stored AAPL OHLCV/EMA/BB, changing to a historical candle and restoring latest, one icon rail and no page overflow. Numeric display was subsequently rounded for readable stock prices (2 decimals, other markets up to 5); raw stored values remain unchanged. No database writes were performed.
+
+### Native TradingView sidebar
+
+Start the frontend with the same `npm ci` and `npm run dev` commands. The chart embed enables TradingView's Watchlist, Symbol Details and Hotlists. Zyrels research panels start collapsed and open from the app icon sidebar. The seeded native watchlist and the database-backed research watchlist are independent.
+
+The hosted chart loads TradingView's Bollinger Bands and Volume on startup. Add MACD on demand from the native Indicators menu. The native Compare menu starts without a preset comparison symbol.
+
+Open **News Feed** or **Economic Calendar** from the workspace icon sidebar after starting the frontend. These standalone TradingView embeds need internet access and load when their panels open.
+
+The native Watchlist opens with the requested stock, commodity, index, forex and BTCUSD symbols, followed by AAPL and Maybank. TradingView controls quote availability for each configured source.
+
+Use the fixed right icon sidebar to open Workspace settings over Supercharts. The old `/data` and `/settings` URLs open the same dialog. Supercharts also shows the research and chart actions in that same sidebar.
+
+Mapped symbols in the saved Zyrels Watchlist are included in the native TradingView Watchlist. The chart reloads when that symbol list changes. TradingView edits stay inside the widget.
+
+Both Watchlists read the shared symbol roster from PostgreSQL. Apply the watchlist roster migration with `uv run alembic upgrade head` from `backend` before starting or restarting FastAPI. The migration saves the existing 17 TradingView identifiers and leaves candle ingestion to the existing sync flow.
+
+In the Settings dialog, use **Save chart defaults** to remember the starting timeframe and Bollinger Bands, Volume and MACD choices in this browser. These choices apply when Zyrels next opens or reloads.
+
+Phase 04 starts with EMA Intelligence in the Research Data Window. Select a stored series and closed candle to view its EMA alignment, EMA5 crosses, spread, distance and slope. It uses the existing local startup commands and needs no migration. See [EMA Intelligence v1.0](docs/research/EMA_INTELLIGENCE.md).
+
+In Research Data Window, **Show EMA chart** opens a local Lightweight Charts view of the selected stored candles, six EMA lines and EMA5 crossing markers. Selecting a candle in that chart updates the same research details below.
+
+Open **Analysis** from the right icon sidebar for the full-width EMA research chart. The series selector uses the stored symbol, timeframe, provider and price basis. The local startup commands are the same as for Supercharts.
+
+The Analysis toolbar switches among available stored timeframes for the selected source and lets you toggle EMA lines and crossover arrows. Its Data Window sits beside the chart on wide screens.

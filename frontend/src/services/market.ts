@@ -136,7 +136,9 @@ export type MarketCandle = {
   is_closed: boolean;
 };
 
-export function seriesKey(series: StoredSeries): string {
+export function seriesKey(
+  series: Pick<StoredSeries, 'instrument_id' | 'provider_id' | 'timeframe' | 'price_basis'>,
+): string {
   return [series.instrument_id, series.provider_id, series.timeframe, series.price_basis].join('|');
 }
 
@@ -293,7 +295,18 @@ export async function fetchSession(exchange: string): Promise<MarketSession> {
   return (await marketRequest('/session?' + new URLSearchParams({ exchange }))) as MarketSession;
 }
 
-export type IndicatorPoint = { open_time: string } & Record<string, number | string | null>;
+type EmaIntelligence = {
+  alignment: 'bullish' | 'bearish' | 'mixed' | null;
+  crossed_above: number[];
+  crossed_below: number[];
+  slopes: Record<string, number | null>;
+  spread_percent: number | null;
+  close_to_ema20_percent: number | null;
+};
+export type IndicatorPoint = {
+  open_time: string;
+  ema_intelligence?: EmaIntelligence;
+} & Record<string, number | string | EmaIntelligence | null | undefined>;
 export async function fetchIndicators(series: StoredSeries): Promise<IndicatorPoint[]> {
   const params = new URLSearchParams({
     provider: series.provider_id,

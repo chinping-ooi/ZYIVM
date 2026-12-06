@@ -160,3 +160,41 @@ Native regions 1/2/3 were not reimplemented. The sole native option changes are 
 - [x] Real loading/empty/error states, provenance and independent chart loading. Tests cover timestamp alignment, null volume/warm-up, source ambiguity, missing matches and indicator failure.
 - [x] 27 frontend tests, 4 Python indicator tests, lint/types/format/build passed. Final browser confirmed real stored AAPL values, historical bar switching/latest restoration, one rail and no page overflow. Display rounding polished after visual check; no database writes.
 - [ ] User visual approval remains pending.
+
+### Final Phase 03 UI acceptance — 2026-12-05
+
+- [x] User approved the current workspace UI and confirmed native Snapshot export verification.
+- Drawings/layout persistence and Malaysia/Forex/Gold coverage remain on hold per user direction.
+- Watchlist Add search remains plan only. The hosted Advanced Chart Widget has no documented API to launch its native Symbol Search from Zyrels Watchlist Add or return the selected symbol to Zyrels.
+
+### Native TradingView sidebar — user-authorized follow-up
+
+- Enable the official hosted Watchlist, Symbol Details and Hotlists flags. The native Watchlist starts with the existing TradingView market shortcuts.
+- The app panel starts collapsed. Region 5 still opens the separate Zyrels research panels.
+- Native watchlist editing, persistence and synchronization require separate verification.
+- Local browser confirmed the seeded native Watchlist, AAPL details and US Exchanges Volume Gainers. The hosted script dropped the Calendar setting during verification, so Calendar stays disabled.
+
+- Local browser verified the native EMA legend entry and SPY comparison on the default AAPL chart. The existing top toolbar controls manage both presets.
+- Latest indicator defaults replace EMA with Bollinger Bands and keep Volume. Requested band styles and an exchange-only legend toggle have no documented hosted embed settings.
+- News Feed and Economic Calendar open individually in region 4 from the existing region 5 rail.
+- Local verification confirmed that both sidebar entries open and both TradingView modules initialize. Story and event content remained unverified in the local browser.
+
+- Expanded native Watchlist: local browser rendered all 15 requested rows plus AAPL and Maybank. The DXY row showed no quote during the check, and Maybank showed a TradingView sign-in requirement.
+- Follow-up: the Capital.com DXY row displayed a quote. TradingView's Events iframe displayed dated calendar events in region 4 after replacing the web component that showed an error.
+
+### Fixed right Icon Sidebar
+
+- The user requested direct icons in place of the Z popup. The fixed rail contains Supercharts, Data and Settings on all routes. Supercharts also shows its workspace actions, including direct Add.
+- Fullscreen is the top Supercharts icon. Its bottom divider uses the Main Sidebar header height and border.
+- Settings is the single entry for connection status, data operations and display configuration. The old Data icon was removed and its URL redirects to Settings.
+- The Settings icon opens a centered dialog over the current chart. Closing it restores access to the same chart instance.
+- Workspace settings uses plain tables for data connections and configuration, with the existing sync and import forms below.
+- Symbol information, News Feed and Economic Calendar open in a right drawer at 40% of the viewport width. The fixed icon rail stays accessible.
+- Watchlist and Data Window now use the same 40% right drawer. Data Window uses the exact stored series selected in Zyrels Watchlist, including provider, timeframe and price basis.
+- The Zyrels Watchlist drawer uses the same seeded instrument order as TradingView. Rows show saved research prices where available. Additional saved research series remain listed.
+- The native TradingView roster includes mapped symbols from saved Zyrels watchlist series. Its seeded instruments stay listed, and multiple saved series for one chart symbol share a single native row. Widget changes do not sync back to Zyrels.
+- Clicking outside a drawer or selecting a Watchlist symbol dismisses the drawer. Controls used to inspect content within a drawer remain usable.
+- The existing Watchlist roster and order now come from PostgreSQL for both the Zyrels drawer and the TradingView embed. Saved research-series associations continue to supply stored quotes.
+- Settings lists app-managed startup timeframe and indicator defaults. Saving them preserves the current chart session and takes effect when Zyrels is opened again or refreshed.
+- Analysis has a compact toolbar for stored series, available timeframes and EMA visibility. The research chart sits to the left of its Data Window on wide screens. The fixed right rail retains its workspace actions.
+- Analysis uses app-native symbol search and indicator dialogs, a compact timeframe and chart type toolbar, a visibly labeled rail entry, and equal-height chart and Data Window panes on desktop.

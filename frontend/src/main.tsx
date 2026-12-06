@@ -1,9 +1,8 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Link, Route, Routes } from 'react-router';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router';
 import { AppLayout } from './components/layout/AppLayout';
-import { SystemPage } from './pages/SystemPage';
 import { WorkspacePage } from './pages/WorkspacePage';
 import './styles.css';
 
@@ -16,8 +15,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <Routes>
           <Route element={<AppLayout />}>
             <Route index element={<WorkspacePage />} />
-            <Route path="data" element={<SystemPage />} />
-            <Route path="settings" element={<SystemPage settings />} />
+            <Route path="analysis" element={<WorkspacePage analysis />} />
+            <Route path="data" element={<Navigate to="/?settings=open" replace />} />
+            <Route path="settings" element={<Navigate to="/?settings=open" replace />} />
             <Route
               path="*"
               element={

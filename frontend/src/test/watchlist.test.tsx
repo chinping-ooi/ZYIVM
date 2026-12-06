@@ -33,3 +33,42 @@ it('filters and sorts stored changes, keeps missing changes last, and selects th
   expect(screen.getByText('+1.00')).toBeInTheDocument();
   expect(screen.getByText('+10.00%')).toBeInTheDocument();
 });
+
+it('shows the native chart roster and uses saved prices where a research series matches', () => {
+  const item: WatchItem = {
+    id: 1,
+    instrument_id: '1',
+    provider_id: 'yfinance',
+    timeframe: '1D',
+    price_basis: 'raw',
+    symbol: 'AAPL',
+    name: 'Apple',
+    last_close: '11',
+    last_time: null,
+  };
+  const selectChart = vi.fn();
+  const selectSeries = vi.fn();
+  render(
+    <WatchlistRows
+      items={[item]}
+      onSelect={selectSeries}
+      onRemove={vi.fn()}
+      busy={false}
+      chart={{
+        symbols: ['NASDAQ:NVDA', 'NASDAQ:AAPL', 'MYX:MAYBANK'],
+        selectedSymbol: 'NASDAQ:AAPL',
+        symbolFor: () => 'NASDAQ:AAPL',
+        onSelect: selectChart,
+      }}
+    />,
+  );
+  const rows = screen.getAllByRole('button').filter((row) => row.hasAttribute('aria-pressed'));
+  expect(rows).toHaveLength(3);
+  expect(rows[0]).toHaveTextContent('NVDA');
+  expect(rows[0]).toHaveTextContent('—');
+  expect(rows.at(-2)).toHaveTextContent('AAPL');
+  fireEvent.click(rows[0]);
+  expect(selectChart).toHaveBeenCalledWith('NASDAQ:NVDA');
+  fireEvent.click(screen.getByRole('button', { name: /^AAPL/ }));
+  expect(selectSeries).toHaveBeenCalledWith(item);
+});

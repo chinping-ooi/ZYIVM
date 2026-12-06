@@ -50,7 +50,7 @@
 
 ## UI review status — latest user review, 2026-12-05
 
-- Treat `docs/UI_Layout_Review.md` as the current acceptance record. The overall UI is only partially approved; do not claim a final layout lock.
+- Treat `docs/UI_Layout_Review.md` as the current acceptance record. The user approved the current Phase 03 workspace UI and confirmed native Snapshot export on 2026-12-05.
 - Preserve all items explicitly marked approved. Limit revisions to UI-R01 through UI-R07 until the user reviews them.
 - No-comment items are not approved and are not instructions to change them.
 - The user specifically requests a circular Z trigger on the header, restored toolbar/panel actions, a TV-style watchlist header and discoverable research watchlist/Add entry points. These requests do not authorize breaking approved native controls or an unrelated redesign.
@@ -60,7 +60,7 @@
 - Symbol Search target is confirmed by screenshot: native All / All sources with default results before typing, not a saved-series list.
 - User confirmed the previous header/panel button inventory and instructed that buttons need not be inside TV when the widget disallows insertion. A separate external app action area is authorized for these revisions.
 - Keep the native widget unobscured. Restore app actions in a narrow external column with a circular header-aligned Z trigger; preserve approved native controls and dialogs.
-- Do not claim research Add edits TV's built-in list, or that placeholder command buttons are implemented. Final layout approval remains pending the review record.
+- Do not claim research Add edits TV's built-in list, or that placeholder command buttons are implemented. The final acceptance is recorded in the review record.
 
 ## Workspace region names / icon cleanup — latest user instruction
 
@@ -77,4 +77,12 @@
 - Reuse the existing watchlist API/mapping, components and official info widgets. Show stored-data provenance and one-way app selection limitations; do not extract native chart data or invent live research quotes.
 - Main-panel width is a device preference in LocalStorage; panel selection is temporary Zustand state. Retain narrow-screen collapse and usable overlay behaviour.
 - Keep only functional rail buttons. Z aligns with the top of region 5; Add/filter/sort belong to region 4 header/popover. No redundant outer rail.
-- The replacement is implemented for user review, not a final UI-layout approval.
+- The user approved the current replacement as part of final Phase 03 UI acceptance.
+
+## Native sidebar follow-up
+
+- The user authorized enabling working free native TradingView sidebar features. This supersedes the earlier instruction to disable native Watchlist and Details. Keep the verified native Watchlist, Symbol Details and Hotlists enabled. The app research panel starts collapsed and remains accessible from region 5.
+
+## Fixed app navigation — latest user instruction
+
+- The fixed right Icon Sidebar replaces the Z popup. Use direct navigation icons for Supercharts, Data and Settings, plus existing workspace actions on Supercharts. Region 4 remains the research panel.

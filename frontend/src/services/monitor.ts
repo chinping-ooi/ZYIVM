@@ -26,6 +26,17 @@ async function monitorRequest<T>(path: string, method = 'GET', body?: unknown): 
   if (!response.ok) throw new Error(value?.error?.message ?? 'Watchlist request failed.');
   return value as T;
 }
+export async function readWatchlistSymbols(): Promise<string[]> {
+  const symbols = await monitorRequest<unknown>('/api/v1/monitor/watchlist/symbols');
+  if (
+    !Array.isArray(symbols) ||
+    !symbols.every((symbol) => typeof symbol === 'string' && /^[^:\s]+:[^:\s]+$/.test(symbol))
+  ) {
+    throw new Error('Watchlist symbols response is invalid.');
+  }
+  return symbols;
+}
+
 export const readWatchlist = () => monitorRequest<WatchItem[]>('/api/v1/monitor/watchlist');
 export const addWatchlist = (body: Selection) =>
   monitorRequest('/api/v1/monitor/watchlist', 'POST', body);

@@ -1,20 +1,26 @@
 import { create } from 'zustand';
+import { widgetInterval } from '../components/chart/tradingView';
+import { readChartPreferences, type ChartPreferences } from './chartPreferences';
 
 type ChartSelection = { symbol: string; interval: string };
-export type WorkspaceDialog =
-  'research-watchlist' | 'add-watchlist' | 'details' | 'data-window' | 'help' | null;
+export type WorkspacePanel = 'watchlist' | 'info' | 'data' | 'news' | 'calendar' | null;
+type WorkspaceDialog = 'add-watchlist' | 'help' | null;
 type WorkspaceState = {
-  sidebarPanel: 'watchlist' | 'info' | 'data' | null;
-  setSidebarPanel: (sidebarPanel: 'watchlist' | 'info' | 'data' | null) => void;
+  sidebarPanel: WorkspacePanel;
+  setSidebarPanel: (sidebarPanel: WorkspacePanel) => void;
+  chartDefaults: ChartPreferences;
   chartSelection: ChartSelection;
   setChartSelection: (selection: ChartSelection) => void;
   dialog: WorkspaceDialog;
   setDialog: (dialog: WorkspaceDialog) => void;
 };
+const chartDefaults = readChartPreferences();
+
 export const useWorkspace = create<WorkspaceState>((set) => ({
-  sidebarPanel: 'watchlist',
+  sidebarPanel: null,
   setSidebarPanel: (sidebarPanel) => set({ sidebarPanel }),
-  chartSelection: { symbol: 'NASDAQ:AAPL', interval: 'D' },
+  chartDefaults,
+  chartSelection: { symbol: 'NASDAQ:AAPL', interval: widgetInterval(chartDefaults.timeframe) },
   setChartSelection: (chartSelection) => set({ chartSelection }),
   dialog: null,
   setDialog: (dialog) => set({ dialog }),

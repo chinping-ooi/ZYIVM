@@ -1,3 +1,4 @@
+import type { ChartPreferences } from '../../stores/chartPreferences';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../ui/button';
 
@@ -8,17 +9,25 @@ export function TradingViewEmbed({
   kind,
   symbol,
   interval,
+  watchlist,
+  preferences,
 }: {
   kind: WidgetKind;
   symbol: string;
   interval: string;
+  watchlist?: readonly string[];
+  preferences?: ChartPreferences;
 }) {
-  const { title } = tradingViewWidget(kind, symbol, interval);
+  const {
+    title,
+    script: source,
+    options,
+  } = tradingViewWidget(kind, symbol, interval, watchlist, preferences);
+  const settings = JSON.stringify(options);
   const host = useRef<HTMLDivElement>(null);
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<'loading' | 'frame-ready' | 'failed'>('loading');
   useEffect(() => {
-    const definition = tradingViewWidget(kind, symbol, interval);
     const container = host.current;
     if (!container) return;
     let active = true;
@@ -38,18 +47,18 @@ export function TradingViewEmbed({
       if (!inserted || inserted === frame) return;
       frame?.removeEventListener('load', ready);
       frame = inserted;
-      frame.title = `TradingView ${definition.title} · ${symbol}`;
+      frame.title = `TradingView ${title} · ${symbol}`;
       frame.addEventListener('load', ready);
     });
     observer.observe(container, { childList: true, subtree: true });
     const target = document.createElement('div');
     target.className = 'tradingview-widget-container__widget';
     const script = document.createElement('script');
-    script.src = definition.script;
+    script.src = source;
     script.type = 'text/javascript';
     script.async = true;
     script.onerror = failed;
-    script.textContent = JSON.stringify(definition.options);
+    script.textContent = settings;
     // React Strict Mode replays effects before this microtask. Only the live
     // effect may attach a script that resolves its container via currentScript.
     queueMicrotask(() => {
@@ -63,7 +72,7 @@ export function TradingViewEmbed({
       script.onerror = null;
       container.replaceChildren();
     };
-  }, [kind, symbol, interval, attempt]);
+  }, [source, settings, title, symbol, attempt]);
   return (
     <section
       className={`tradingview-embed tradingview-embed--${kind} ${kind === 'advanced-chart' ? 'tradingview-chart' : ''}`}

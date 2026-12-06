@@ -1,9 +1,15 @@
 import type { Timeframe } from '../../constants/market';
+import { DEFAULT_CHART_PREFERENCES, type ChartPreferences } from '../../stores/chartPreferences';
 
 export const ADVANCED_CHART_SCRIPT =
   'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
 
-export function advancedChartOptions(symbol: string, interval: string) {
+export function advancedChartOptions(
+  symbol: string,
+  interval: string,
+  watchlist: readonly string[] = [],
+  preferences: ChartPreferences = DEFAULT_CHART_PREFERENCES,
+) {
   return {
     autosize: true,
     symbol,
@@ -16,9 +22,15 @@ export function advancedChartOptions(symbol: string, interval: string) {
     hide_side_toolbar: false,
     hide_top_toolbar: false,
     withdateranges: true,
-    // Regions 4/5 are now owned by the app; native regions 1/2/3 stay unchanged.
-    watchlist: [],
-    details: false,
+    watchlist,
+    details: true,
+    hotlist: true,
+    compareSymbols: [],
+    studies: [
+      ...(preferences.bollingerBands ? ['BB@tv-basicstudies'] : []),
+      ...(preferences.macd ? ['MACD@tv-basicstudies'] : []),
+    ],
+    hide_volume: !preferences.volume,
     save_image: true,
     calendar: false,
     support_host: 'https://www.tradingview.com',
@@ -85,12 +97,18 @@ export function detailWidgetKinds(symbol: string): DetailWidgetKind[] {
   return kinds;
 }
 
-export function tradingViewWidget(kind: WidgetKind, symbol: string, interval: string) {
+export function tradingViewWidget(
+  kind: WidgetKind,
+  symbol: string,
+  interval: string,
+  watchlist?: readonly string[],
+  preferences?: ChartPreferences,
+) {
   if (kind === 'advanced-chart')
     return {
       title: 'Advanced Chart',
       script: ADVANCED_CHART_SCRIPT,
-      options: advancedChartOptions(symbol, interval),
+      options: advancedChartOptions(symbol, interval, watchlist, preferences),
     };
   const definition = DETAIL_WIDGETS[kind];
   const common = { symbol, locale: 'en', colorTheme: 'light', isTransparent: false, width: '100%' };

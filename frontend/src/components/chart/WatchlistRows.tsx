@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import type { WatchItem } from '../../services/monitor';
 
+type WatchlistRow =
+  | { symbol: string; name: string; item: WatchItem; chartSymbol?: never }
+  | { symbol: string; name: string; item?: never; chartSymbol: string };
+
 export function WatchlistRows({
   items,
   onSelect,
@@ -8,6 +12,7 @@ export function WatchlistRows({
   busy,
   controlsId,
   selectedId,
+  chart,
 }: {
   items: WatchItem[];
   onSelect: (item: WatchItem) => void;
@@ -15,18 +20,44 @@ export function WatchlistRows({
   busy: boolean;
   controlsId?: string;
   selectedId?: number;
+  chart?: {
+    selectedSymbol: string;
+    symbols: readonly string[];
+    symbolFor: (item: WatchItem) => string | null;
+    onSelect: (symbol: string) => void;
+  };
 }) {
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('saved');
-  const rows = items.filter((item) =>
-    `${item.symbol} ${item.name}`.toLowerCase().includes(search.toLowerCase()),
+  const saved = items.map((item) => ({ symbol: item.symbol, name: item.name, item }));
+  const ordered: WatchlistRow[] = [];
+  if (chart) {
+    const matches = new Map<string, typeof saved>();
+    for (const row of saved) {
+      const symbol = chart.symbolFor(row.item);
+      if (!symbol) continue;
+      const existing = matches.get(symbol) ?? [];
+      existing.push(row);
+      matches.set(symbol, existing);
+    }
+    for (const chartSymbol of chart.symbols) {
+      const matched = matches.get(chartSymbol);
+      if (matched) ordered.push(...matched);
+      else ordered.push({ symbol: chartSymbol.split(':')[1], name: chartSymbol, chartSymbol });
+    }
+  }
+  const included = new Set(ordered.map((row) => row.item?.id));
+  ordered.push(...saved.filter(({ item }) => !included.has(item.id)));
+
+  const rows = ordered.filter(({ symbol, name }) =>
+    `${symbol} ${name}`.toLowerCase().includes(search.toLowerCase()),
   );
   if (sort === 'symbol') rows.sort((a, b) => a.symbol.localeCompare(b.symbol));
   if (sort === 'change')
     rows.sort((a, b) => {
-      if (a.change_percent == null) return b.change_percent == null ? 0 : 1;
-      if (b.change_percent == null) return -1;
-      return Number(b.change_percent) - Number(a.change_percent);
+      if (a.item?.change_percent == null) return b.item?.change_percent == null ? 0 : 1;
+      if (b.item?.change_percent == null) return -1;
+      return Number(b.item.change_percent) - Number(a.item.change_percent);
     });
   return (
     <>
@@ -59,51 +90,57 @@ export function WatchlistRows({
       </div>
       {!rows.length && (
         <p className="card-note">
-          {items.length ? 'No matching symbols.' : 'Use + to add a stored series.'}
+          {ordered.length ? 'No matching symbols.' : 'Use + to add a stored series.'}
         </p>
       )}
-      {rows.map((item) => (
-        <div className="saved-watch-row" key={item.id}>
+      {rows.map(({ symbol, item, chartSymbol }) => (
+        <div className="saved-watch-row" key={item?.id ?? chartSymbol}>
           <button
             className="watchlist-quote"
-            aria-pressed={selectedId === item.id}
+            aria-pressed={item ? selectedId === item.id : chart?.selectedSymbol === chartSymbol}
             disabled={busy}
-            onClick={() => onSelect(item)}
-            title={`${item.name} · ${item.provider_id} · ${item.timeframe} · ${item.price_basis.replaceAll('_', ' ')} · ${item.last_time ?? 'No closed candle'} · Stored research data`}
+            onClick={() => (item ? onSelect(item) : chart?.onSelect(chartSymbol))}
+            title={
+              item
+                ? `${item.name} · ${item.provider_id} · ${item.timeframe} · ${item.price_basis.replaceAll('_', ' ')} · ${item.last_time ?? 'No closed candle'} · Stored research data`
+                : `${chartSymbol} · No saved research quote`
+            }
           >
-            <strong>{item.symbol}</strong>
-            <span>{item.last_close == null ? '—' : Number(item.last_close).toFixed(2)}</span>
+            <strong>{symbol}</strong>
+            <span>{item?.last_close == null ? '—' : Number(item.last_close).toFixed(2)}</span>
             <span
               className={
-                Number(item.change) > 0 ? 'price-up' : Number(item.change) < 0 ? 'price-down' : ''
+                Number(item?.change) > 0 ? 'price-up' : Number(item?.change) < 0 ? 'price-down' : ''
               }
             >
-              {item.change == null
+              {item?.change == null
                 ? '—'
-                : `${Number(item.change) > 0 ? '+' : ''}${Number(item.change).toFixed(2)}`}
+                : `${Number(item?.change) > 0 ? '+' : ''}${Number(item?.change).toFixed(2)}`}
             </span>
             <span
               className={
-                Number(item.change_percent) > 0
+                Number(item?.change_percent) > 0
                   ? 'price-up'
-                  : Number(item.change_percent) < 0
+                  : Number(item?.change_percent) < 0
                     ? 'price-down'
                     : ''
               }
             >
-              {item.change_percent == null
+              {item?.change_percent == null
                 ? '—'
-                : `${Number(item.change_percent) > 0 ? '+' : ''}${Number(item.change_percent).toFixed(2)}%`}
+                : `${Number(item?.change_percent) > 0 ? '+' : ''}${Number(item?.change_percent).toFixed(2)}%`}
             </span>
           </button>
-          <button
-            className="watchlist-remove"
-            aria-label={`Remove ${item.symbol} from watchlist`}
-            disabled={busy}
-            onClick={() => onRemove(item.id)}
-          >
-            ×
-          </button>
+          {item && (
+            <button
+              className="watchlist-remove"
+              aria-label={`Remove ${item.symbol} from watchlist`}
+              disabled={busy}
+              onClick={() => onRemove(item.id)}
+            >
+              ×
+            </button>
+          )}
         </div>
       ))}
     </>

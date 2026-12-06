@@ -1141,3 +1141,43 @@ This document is the consolidated proposal, not evidence that production functio
 - [x] Real loading/empty/error states, provenance and independent chart loading. Tests cover timestamp alignment, null volume/warm-up, source ambiguity, missing matches and indicator failure.
 - [x] 27 frontend tests, 4 Python indicator tests, lint/types/format/build passed. Final browser confirmed real stored AAPL values, historical bar switching/latest restoration, one rail and no page overflow. Display rounding polished after visual check; no database writes.
 - [ ] User visual approval remains pending.
+
+### Phase 03 acceptance update — 2026-12-05
+
+- [x] User approved the current workspace UI and confirmed native Snapshot export verification. See [UI Layout Review](docs/UI_Layout_Review.md).
+- [ ] Drawings/layout persistence and Malaysia/Forex/Gold coverage remain on hold per user direction.
+- [ ] Watchlist Add search remains plan only. The current Add dialog selects stored research series.
+
+#### Native sidebar follow-up
+
+- [x] Enable the official hosted Watchlist, Symbol Details and Hotlists configuration. Retain access to Zyrels research panels from the app icon sidebar.
+
+- [x] Enable and verify native chart presets. The hosted chart loads TradingView's default EMA and preloads SPY for AAPL. The existing Compare and Indicators controls manage these overlays within the chart session.
+
+- [x] Default the hosted chart to Bollinger Bands and Volume. The local browser confirmed both. The hosted embed has no documented per-band style defaults or exchange-only legend toggle.
+- [x] Keep MACD off at startup. It remains available through the native Indicators menu.
+- [x] Remove the default SPY comparison. Keep the native Compare menu available.
+- [x] Embed standalone TradingView News Feed and Economic Calendar widgets in the Zyrels sidebar.
+- [x] Seed the native Watchlist with the 15 requested tickers and retain AAPL and Maybank. Keep the research watchlist independent.
+- [x] Use Capital.com for the native DXY row and the TradingView Events iframe embed for Economic Calendar. Verified a DXY quote and calendar event rows locally.
+- [x] Replace the Z popup with direct actions and navigation on the fixed right Icon Sidebar.
+- [x] Consolidate the duplicate Data connections and Workspace settings routes. Settings retains connection checks, sync/import operations and display information. The old /data route redirects to Settings.
+- [x] Open Workspace settings as a dialog over the mounted Supercharts workspace. Preserve legacy Settings and Data links through redirects.
+- [x] Present Workspace settings connection status and configuration in simple tables.
+- [x] Open Symbol information, News Feed and Economic Calendar as right-side drawers at 40% viewport width.
+- [x] Use the 40% drawer for Watchlist and Research Data Window. Use the selected watchlist series as the exact source for candles and indicators.
+- [x] Mirror the seeded native TradingView instrument roster in the Zyrels Watchlist drawer while retaining stored-series selection and price provenance.
+- [x] Synchronize mapped saved Watchlist symbols from Zyrels to the TradingView embed. The hosted Widget does not provide a reverse Watchlist event API.
+- [x] Dismiss right-side drawers on outside click or Watchlist symbol selection.
+- [x] Persist the current 17-symbol roster in PostgreSQL and read it into both Watchlists independently of OHLCV ingestion.
+- [x] Save the app's startup timeframe and indicator defaults in LocalStorage. Apply the saved preferences on chart workspace startup.
+
+### Phase 04 — Technical Intelligence progress
+
+- [x] Specify and implement [EMA Intelligence v1.0](docs/research/EMA_INTELLIGENCE.md) on observed closed bars using shared Python EMA values. Surface alignment, pairwise crosses, spread, distance and slope through the existing indicators API and Research Data Window.
+- [ ] Version and implement EMA Flip lifecycle, compression/expansion, exhaustion and multi-timeframe alignment. Historical outcome statistics depend on defined evaluation rules.
+- [ ] Version and implement market structure, patterns and market regimes.
+- [x] Render the EMA Intelligence series and crossing markers in a separate Lightweight Charts view inside Research Data Window. The hosted Supercharts widget does not expose an API for plotting Zyrels research series.
+- [x] Add a dedicated Analysis page with the existing stored-series EMA chart and candle details. Use an exact stored series from the series selector.
+- [x] Lay out Analysis as a chart beside its Data Window, with a stored-series, timeframe and indicator toolbar and the shared workspace icon rail.
+- [x] Refine the Analysis toolbar with searchable series and indicator dialogs, Candlesticks and Close Line controls, and a matched-height Data Window layout.

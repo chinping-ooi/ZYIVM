@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readChartPreferences } from '../stores/chartPreferences';
 import { SystemPage } from '../pages/SystemPage';
 import { isSystemStatus } from '../types/system';
 
@@ -38,7 +39,10 @@ function renderPage() {
   );
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.removeItem('zyrels-chart-preferences-v1');
+});
 
 describe('system status boundary', () => {
   it('rejects unknown states and malformed responses', () => {
@@ -53,8 +57,14 @@ describe('system status boundary', () => {
       vi.fn().mockResolvedValue({ ok: true, json: async () => statusFixture }),
     );
     renderPage();
-    expect(await screen.findByText('Supabase Database')).toBeInTheDocument();
-    expect(screen.getByText('Configuration required')).toBeInTheDocument();
+    const connections = await screen.findByRole('table', { name: 'Data connections' });
+    expect(
+      within(connections).getByRole('rowheader', { name: 'Supabase Database' }),
+    ).toBeInTheDocument();
+    expect(
+      within(connections).getByRole('cell', { name: 'Configuration required' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Configuration' })).toBeInTheDocument();
     expect(screen.getByText('Disabled')).toBeInTheDocument();
   });
 
@@ -88,4 +98,24 @@ describe('system status boundary', () => {
     expect(fetchMock.mock.calls[1][0]).toContain('/api/v1/system/check-connections');
     expect(fetchMock.mock.calls[1][1].method).toBe('POST');
   });
+});
+
+it('saves chart startup preferences locally and restores them when Settings reopens', () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => statusFixture }));
+  const view = renderPage();
+  fireEvent.change(screen.getByLabelText('Default timeframe'), { target: { value: '4H' } });
+  fireEvent.click(screen.getByRole('checkbox', { name: 'MACD' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Volume' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save chart defaults' }));
+  expect(readChartPreferences()).toEqual({
+    timeframe: '4H',
+    bollingerBands: true,
+    volume: false,
+    macd: true,
+  });
+  view.unmount();
+  renderPage();
+  expect(screen.getByLabelText('Default timeframe')).toHaveValue('4H');
+  expect(screen.getByRole('checkbox', { name: 'MACD' })).toBeChecked();
+  expect(screen.getByRole('checkbox', { name: 'Volume' })).not.toBeChecked();
 });

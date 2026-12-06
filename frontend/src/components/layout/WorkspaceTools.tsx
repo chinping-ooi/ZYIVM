@@ -1,54 +1,149 @@
-import { Expand, BookMarked, Info, CircleHelp, TableProperties } from 'lucide-react';
+import {
+  Expand,
+  BookMarked,
+  Info,
+  CircleHelp,
+  TableProperties,
+  Newspaper,
+  CalendarDays,
+  ChartNoAxesCombined,
+  ChartLine,
+  Settings2,
+  Plus,
+} from 'lucide-react';
 import { ToolbarButton } from '../common/ToolbarButton';
-import type { WorkspaceDialog } from '../../stores/workspace';
+import { useState } from 'react';
+import { NavLink, useLocation } from 'react-router';
+import { useWorkspace, type WorkspacePanel } from '../../stores/workspace';
+import { toggleFullscreen } from '../../utils/fullscreen';
 
-/** App commands live outside the native widget; no iframe command bridge is assumed. */
-export function WorkspaceTools({
-  onOpen,
-  onFullscreen,
-  error,
-  activePanel,
-}: {
-  onOpen: (dialog: WorkspaceDialog) => void;
-  onFullscreen: () => void;
-  error: string;
-  activePanel: 'watchlist' | 'info' | 'data' | null;
-}) {
+export function WorkspaceTools({ onOpenSettings }: { onOpenSettings: () => void }) {
+  const { pathname } = useLocation();
+  const isAnalysis = pathname === '/analysis';
+  const showWorkspaceTools = pathname === '/' || isAnalysis;
+  const { sidebarPanel: activePanel, setSidebarPanel, setDialog } = useWorkspace();
+  const [error, setError] = useState('');
+
+  function togglePanel(panel: WorkspacePanel) {
+    setSidebarPanel(activePanel === panel ? null : panel);
+  }
+
+  async function fullscreen() {
+    setSidebarPanel(null);
+    try {
+      await toggleFullscreen();
+      setError('');
+    } catch {
+      setError('Fullscreen is unavailable in this browser.');
+    }
+  }
+
   return (
     <aside className="workspace-tools" aria-label="5 Icon Sidebar">
-      <div role="group" aria-label="Workspace display">
-        <ToolbarButton icon={Expand} label="Fullscreen" onClick={onFullscreen} iconOnly />
-      </div>
-      <div role="group" aria-label="Research panels">
+      {showWorkspaceTools && (
+        <div className="workspace-tools-header" role="group" aria-label="Workspace display">
+          <ToolbarButton icon={Expand} label="Fullscreen" onClick={fullscreen} iconOnly />
+        </div>
+      )}
+      <nav aria-label="Application navigation">
+        <NavLink
+          to="/"
+          end
+          aria-label="Supercharts"
+          title="Supercharts"
+          onClick={() => setSidebarPanel(null)}
+          className="button button-ghost button-icon"
+        >
+          <ChartNoAxesCombined aria-hidden="true" />
+        </NavLink>
+        <NavLink
+          to="/analysis"
+          aria-label="Analysis"
+          title="Analysis"
+          onClick={() => setSidebarPanel(null)}
+          className="button button-ghost button-icon workspace-analysis-link"
+        >
+          <ChartLine aria-hidden="true" />
+          <span>Analysis</span>
+        </NavLink>
         <ToolbarButton
-          icon={BookMarked}
-          label="Research watchlist"
-          active={activePanel === 'watchlist'}
-          onClick={() => onOpen('research-watchlist')}
+          icon={Settings2}
+          label="Settings"
+          onClick={() => {
+            setSidebarPanel(null);
+            onOpenSettings();
+          }}
           iconOnly
         />
-        <ToolbarButton
-          icon={Info}
-          label="Research symbol information"
-          active={activePanel === 'info'}
-          onClick={() => onOpen('details')}
-          iconOnly
-        />
-        <ToolbarButton
-          icon={TableProperties}
-          label="Research Data Window"
-          active={activePanel === 'data'}
-          onClick={() => onOpen('data-window')}
-          iconOnly
-        />
-        <ToolbarButton
-          icon={CircleHelp}
-          label="Chart help"
-          onClick={() => onOpen('help')}
-          iconOnly
-        />
-      </div>
-      {error && (
+      </nav>
+      {showWorkspaceTools && (
+        <div role="group" aria-label="Research panels">
+          <ToolbarButton
+            icon={BookMarked}
+            label="Research watchlist"
+            active={activePanel === 'watchlist'}
+            onClick={() => togglePanel('watchlist')}
+            iconOnly
+          />
+          <ToolbarButton
+            icon={Plus}
+            label="Add to research watchlist"
+            onClick={() => {
+              setSidebarPanel(null);
+              setDialog('add-watchlist');
+            }}
+            iconOnly
+          />
+          <ToolbarButton
+            icon={Info}
+            label="Research symbol information"
+            active={activePanel === 'info'}
+            onClick={() => togglePanel('info')}
+            iconOnly
+          />
+          <ToolbarButton
+            icon={TableProperties}
+            label="Research Data Window"
+            active={activePanel === 'data'}
+            onClick={() => {
+              const analysisData = isAnalysis
+                ? document.getElementById('analysis-data-window')
+                : null;
+              if (analysisData) {
+                setSidebarPanel(null);
+                analysisData.focus();
+              } else {
+                togglePanel('data');
+              }
+            }}
+            iconOnly
+          />
+          <ToolbarButton
+            icon={Newspaper}
+            label="News Feed"
+            active={activePanel === 'news'}
+            onClick={() => togglePanel('news')}
+            iconOnly
+          />
+          <ToolbarButton
+            icon={CalendarDays}
+            label="Economic Calendar"
+            active={activePanel === 'calendar'}
+            onClick={() => togglePanel('calendar')}
+            iconOnly
+          />
+          <ToolbarButton
+            icon={CircleHelp}
+            label="Chart help"
+            onClick={() => {
+              setSidebarPanel(null);
+              setDialog('help');
+            }}
+            iconOnly
+          />
+        </div>
+      )}
+      {showWorkspaceTools && error && (
         <p className="workspace-action-error" role="status">
           {error}
         </p>

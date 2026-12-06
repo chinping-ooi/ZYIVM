@@ -130,6 +130,23 @@ def save_layout(request: Request, body: LayoutUpdate) -> dict[str, object]:
         raise unavailable() from None
 
 
+@router.get("/watchlist/symbols")
+def watchlist_symbols(request: Request) -> list[str]:
+    try:
+        with request.app.state.database.engine.connect() as connection:
+            return list(
+                connection.scalars(
+                    text(
+                        "SELECT s.chart_symbol FROM zyinv_watchlist_symbols s "
+                        "JOIN zyinv_watchlists l ON l.id=s.watchlist_id "
+                        "WHERE l.name='Main' ORDER BY s.position"
+                    )
+                )
+            )
+    except SQLAlchemyError:
+        raise unavailable() from None
+
+
 @router.get("/watchlist")
 def watchlist(request: Request) -> list[dict[str, object]]:
     try:

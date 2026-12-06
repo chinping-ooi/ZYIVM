@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
+import { AnalysisPage } from '../pages/AnalysisPage';
 import { ResearchDataWindow } from '../components/chart/ResearchDataWindow';
 import {
   fetchCandles,
@@ -14,6 +15,10 @@ vi.mock('../services/market', async (original) => ({
   fetchStoredSeries: vi.fn(),
   fetchCandles: vi.fn(),
   fetchIndicators: vi.fn(),
+}));
+
+vi.mock('../components/chart/EmaResearchChart', () => ({
+  EmaResearchChart: () => <div role="region" aria-label="EMA research chart" />,
 }));
 const series: StoredSeries = {
   instrument_id: '1',
@@ -82,6 +87,14 @@ beforeEach(() => {
       bb_basis: 12.5,
       bb_upper: 16,
       bb_lower: 9,
+      ema_intelligence: {
+        alignment: 'bullish',
+        crossed_above: [10, 20],
+        crossed_below: [],
+        slopes: { '20': 1.25 },
+        spread_percent: 3,
+        close_to_ema20_percent: 2,
+      },
     },
   ]);
 });
@@ -92,11 +105,15 @@ it('aligns closed candle OHLCV and Python outputs by UTC timestamp and switches 
   expect(ohlcv).toHaveTextContent('3 (25%)');
   expect(screen.getByText('22:30')).toBeInTheDocument();
   expect(await screen.findByRole('region', { name: 'EMA values' })).toHaveTextContent('13');
+  const intelligence = screen.getByRole('region', { name: 'EMA Intelligence' });
+  expect(intelligence).toHaveTextContent('Bullish');
+  expect(intelligence).toHaveTextContent('10, 20');
   fireEvent.change(screen.getByLabelText('Research candle'), {
     target: { value: series.first_time },
   });
   expect(within(ohlcv).getByText('Volume').nextElementSibling).toHaveTextContent('—');
   expect(screen.getByRole('region', { name: 'EMA values' })).not.toHaveTextContent('13');
+  expect(screen.queryByRole('region', { name: 'EMA Intelligence' })).not.toBeInTheDocument();
   expect(screen.queryByRole('tab')).not.toBeInTheDocument();
   expect(screen.queryByText('Object Tree')).not.toBeInTheDocument();
 });
@@ -123,4 +140,58 @@ it('reports indicator failure while retaining actual OHLCV', async () => {
   mount();
   expect(await screen.findByRole('alert')).toHaveTextContent('Indicator history exceeds limit');
   expect(await screen.findByRole('region', { name: 'OHLCV' })).toHaveTextContent('1,234');
+});
+
+it('opens the EMA chart directly on Analysis and reads the selected stored series', async () => {
+  Object.defineProperties(HTMLDialogElement.prototype, {
+    showModal: {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.open = true;
+      },
+    },
+    close: {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.open = false;
+      },
+    },
+  });
+  const second = {
+    ...series,
+    instrument_id: '2',
+    symbol: '1155.KL',
+    exchange: 'XKLS',
+    name: 'Malayan Banking Berhad',
+    price_basis: 'raw',
+  };
+  const weekly = { ...series, timeframe: '1W' };
+  vi.mocked(fetchStoredSeries).mockResolvedValue([series, weekly, second]);
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}
+    >
+      <AnalysisPage />
+    </QueryClientProvider>,
+  );
+  const picker = await screen.findByRole('button', { name: 'Search research series' });
+  expect(await screen.findByRole('region', { name: 'EMA research chart' })).toBeInTheDocument();
+  expect(picker).toHaveTextContent('AAPL');
+  expect(screen.getByRole('button', { name: '1m' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: '1W' }));
+  expect(screen.getByRole('button', { name: '1W' })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(picker);
+  const dialog = screen.getByRole('dialog', { name: 'Research symbol search' });
+  fireEvent.change(
+    within(dialog).getByRole('textbox', { name: 'Search stored symbols or series' }),
+    {
+      target: { value: 'Maybank' },
+    },
+  );
+  fireEvent.click(within(dialog).getByRole('button', { name: /1155\.KL/ }));
+  expect(screen.queryByRole('dialog', { name: 'Research symbol search' })).not.toBeInTheDocument();
+  await waitFor(() => expect(fetchCandles).toHaveBeenLastCalledWith(second));
+  expect(
+    await screen.findByRole('heading', { name: '1155.KL · 1D · yfinance' }),
+  ).toBeInTheDocument();
 });

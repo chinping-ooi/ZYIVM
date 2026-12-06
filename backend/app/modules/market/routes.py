@@ -6,6 +6,8 @@ from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from app.common.errors import AppError
+from app.engine.ema_intelligence import VERSION as EMA_INTELLIGENCE_VERSION
+from app.engine.ema_intelligence import calculate_ema_intelligence
 from app.engine.indicators import calculate
 from app.engine.sessions import stock_session
 from app.modules.market.imports import import_candles
@@ -187,9 +189,11 @@ def indicators(
         raise AppError(
             "invalid_indicator_input", "Indicator inputs failed validation.", 422
         ) from None
+    intelligence = calculate_ema_intelligence([float(c.close) for c in closed], values)
     indexes = [i for i, candle in enumerate(closed) if candle.open_time >= start]
     return {
         "version": "1.0",
+        "ema_intelligence_version": EMA_INTELLIGENCE_VERSION,
         "period": period,
         "provider_id": provider,
         "timeframe": timeframe,
@@ -198,6 +202,7 @@ def indicators(
         "points": [
             {
                 "open_time": closed[i].open_time,
+                "ema_intelligence": intelligence[i],
                 **{name: output[i] for name, output in values.items()},
             }
             for i in indexes

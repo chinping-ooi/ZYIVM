@@ -3,6 +3,7 @@ from decimal import Decimal
 
 import pytest
 
+from app.engine.ema_intelligence import calculate_ema_intelligence
 from app.engine.indicators import calculate
 from app.providers.base import Candle, PriceBasis, Timeframe
 
@@ -67,3 +68,42 @@ def test_bollinger_population_deviation_warmup_and_flat_prices():
     assert result["bb_lower"][3] == pytest.approx(3 - 2 * deviation)
     flat = calculate(candles([5] * 20), 20)
     assert flat["bb_basis"][-1] == flat["bb_upper"][-1] == flat["bb_lower"][-1] == 5
+
+
+@pytest.mark.parametrize(
+    ("prices", "expected"),
+    [
+        (list(range(1, 206)), "bullish"),
+        (list(range(205, 0, -1)), "bearish"),
+        ([100] * 205, "mixed"),
+    ],
+)
+def test_ema_intelligence_alignment_warmup_and_prefix(prices, expected):
+    closes = [float(price) for price in prices]
+    result = calculate_ema_intelligence(closes, calculate(candles(prices)))
+    assert result[198]["alignment"] is None
+    assert result[198]["spread_percent"] is None
+    assert result[199]["alignment"] == expected
+    assert result[199]["slopes"]["200"] is None
+    assert result[200]["slopes"]["200"] == pytest.approx(prices[1] - prices[0])
+    longer = prices + [250, 45]
+    assert (
+        calculate_ema_intelligence(
+            [float(price) for price in longer], calculate(candles(longer))
+        )[: len(prices)]
+        == result
+    )
+
+
+def test_ema_intelligence_crosses_after_equality_and_ignores_warmup():
+    prices = [100] * 200 + [130, 50]
+    result = calculate_ema_intelligence(
+        [float(price) for price in prices], calculate(candles(prices))
+    )
+    assert all(
+        not point["crossed_above"] and not point["crossed_below"]
+        for point in result[:200]
+    )
+    assert result[200]["crossed_above"] == [10, 20, 50, 100, 200]
+    assert result[201]["crossed_below"] == [10, 20, 50, 100, 200]
+    assert result[200]["close_to_ema20_percent"] == pytest.approx(26.3888888889)

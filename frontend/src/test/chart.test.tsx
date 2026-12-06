@@ -2,7 +2,11 @@ import { StrictMode } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { TradingViewChart } from '../components/chart/TradingViewChart';
-import { tradingViewSymbol, widgetInterval } from '../components/chart/tradingView';
+import {
+  advancedChartOptions,
+  tradingViewSymbol,
+  widgetInterval,
+} from '../components/chart/tradingView';
 
 it('uses the official light/autosize embed without requesting backend candles and cleans up on symbol change', async () => {
   const fetch = vi.spyOn(globalThis, 'fetch');
@@ -25,14 +29,24 @@ it('uses the official light/autosize embed without requesting backend candles an
     allow_symbol_change: true,
     hide_side_toolbar: false,
     watchlist: [],
-    details: false,
+    details: true,
+    hotlist: true,
+    calendar: false,
     hide_top_toolbar: false,
+    compareSymbols: [],
+    studies: ['BB@tv-basicstudies'],
+    hide_volume: false,
     save_image: true,
   });
   expect(fetch).not.toHaveBeenCalled();
   view.rerender(<TradingViewChart key="MAYBANK" symbol="MYX:MAYBANK" interval="60" />);
   await waitFor(() => expect(document.querySelectorAll('script')).toHaveLength(1));
-  expect(JSON.parse(document.querySelector('script')!.textContent!).symbol).toBe('MYX:MAYBANK');
+  expect(JSON.parse(document.querySelector('script')!.textContent!)).toMatchObject({
+    symbol: 'MYX:MAYBANK',
+    compareSymbols: [],
+    studies: ['BB@tv-basicstudies'],
+    hide_volume: false,
+  });
   view.unmount();
   expect(document.querySelectorAll('script')).toHaveLength(0);
   fetch.mockRestore();
@@ -60,4 +74,35 @@ it('maps provider tickers and intervals explicitly without guessing an unknown B
   expect(tradingViewSymbol('AAPL')).toBeNull();
   expect(widgetInterval('4H')).toBe('240');
   expect(widgetInterval('1M')).toBe('M');
+});
+
+it('rebuilds the embed with a changed watchlist and keeps one script', async () => {
+  const view = render(
+    <TradingViewChart symbol="NASDAQ:AAPL" interval="D" watchlist={['NASDAQ:AAPL']} />,
+  );
+  await waitFor(() => expect(document.querySelectorAll('script')).toHaveLength(1));
+  const original = document.querySelector('script');
+  view.rerender(
+    <TradingViewChart
+      symbol="NASDAQ:AAPL"
+      interval="D"
+      watchlist={['NASDAQ:AAPL', 'NASDAQ:MSFT']}
+    />,
+  );
+  await waitFor(() => expect(document.querySelectorAll('script')).toHaveLength(1));
+  const updated = document.querySelector('script');
+  expect(updated).not.toBe(original);
+  expect(JSON.parse(updated!.textContent!).watchlist).toEqual(['NASDAQ:AAPL', 'NASDAQ:MSFT']);
+});
+
+it('passes the saved timeframe and indicators through supported embed options', () => {
+  const preferences = {
+    timeframe: '1M',
+    bollingerBands: false,
+    macd: true,
+    volume: false,
+  } as const;
+  expect(
+    advancedChartOptions('NASDAQ:AAPL', widgetInterval(preferences.timeframe), [], preferences),
+  ).toMatchObject({ interval: 'M', studies: ['MACD@tv-basicstudies'], hide_volume: true });
 });
