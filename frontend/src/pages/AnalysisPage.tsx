@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { CandlestickChart, ChartLine, Search, SlidersHorizontal } from 'lucide-react';
+import { CandlestickChart, ChartLine, Search } from 'lucide-react';
 import { Modal } from '../components/common/Modal';
 import { useQuery } from '@tanstack/react-query';
+import { ResearchDataSection } from '../components/chart/ResearchDataSection';
 import { ResearchDataWindow } from '../components/chart/ResearchDataWindow';
 import { tradingViewSymbol, widgetInterval } from '../components/chart/tradingView';
 import { fetchStoredSeries, seriesKey, type StoredSeries } from '../services/market';
@@ -18,11 +19,24 @@ export function AnalysisPage({
   watchItem?: WatchItem;
   onSeriesChange?: (series?: StoredSeries) => void;
 }) {
-  const [dialog, setDialog] = useState<'symbols' | 'indicators' | null>(null);
+  const [symbolSearchOpen, setSymbolSearchOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [chartStyle, setChartStyle] = useState<'candles' | 'line'>('candles');
   const [emaPeriods, setEmaPeriods] = useState(EMA_PERIODS);
-  const [showCrosses, setShowCrosses] = useState(true);
+  const [showCrosses, setShowCrosses] = useState(false);
+  const [overlays, setOverlays] = useState({
+    structure: true,
+    swings: false,
+    levels: true,
+    trendlines: false,
+    sweeps: false,
+    falseBreakouts: false,
+    patterns: true,
+    candlePatterns: false,
+    flips: true,
+  });
+  const [showEma, setShowEma] = useState(true);
+  const [comparison, setComparison] = useState('');
   const chartSelection = useWorkspace((state) => state.chartSelection);
   const [chosen, setChosen] = useState<string>();
   const catalog = useQuery({
@@ -63,19 +77,33 @@ export function AnalysisPage({
       .map((row) => [row.timeframe, row]),
   );
 
-  function openDialog(type: 'symbols' | 'indicators') {
-    setSearch('');
-    setDialog(type);
-  }
-
+  const comparisons = TIMEFRAMES.slice(
+    TIMEFRAMES.findIndex((period) => period === selected?.timeframe) + 1,
+  ).filter((period) => byTimeframe.has(period));
+  const comparisonTimeframe = comparisons.find((period) => period === comparison);
   const query = search.trim().toLowerCase();
   const symbolResults = series.filter((row) =>
     `${row.symbol} ${row.name} ${row.timeframe} ${row.provider_id} ${row.exchange} ${tradingViewSymbol(row.symbol, row.exchange) ?? ''}`
       .toLowerCase()
       .includes(query),
   );
-  const indicatorResults = EMA_PERIODS.filter((period) => `ema ${period}`.includes(query));
-  const showCrossoverSetting = 'crossover arrows'.includes(query);
+  const overlayOptions = [
+    ['structure', 'Market structure · BOS / CHoCH'],
+    ['levels', 'Current support and resistance'],
+    ['swings', 'Swing labels · HH / HL / LH / LL'],
+    ['trendlines', 'Historical trendlines'],
+    ['sweeps', 'Liquidity sweeps'],
+    ['falseBreakouts', 'False breakouts'],
+    ['patterns', 'Chart patterns'],
+    ['candlePatterns', 'Candlestick patterns'],
+    ['flips', 'Confirmed EMA Flip'],
+  ] as const;
+
+  function setPrimaryEma(period: number, checked: boolean) {
+    setEmaPeriods((current) =>
+      checked ? [...current, period] : current.filter((value) => value !== period),
+    );
+  }
 
   return (
     <div className="analysis-page">
@@ -87,7 +115,10 @@ export function AnalysisPage({
           aria-label="Search research series"
           aria-haspopup="dialog"
           disabled={!series.length}
-          onClick={() => openDialog('symbols')}
+          onClick={() => {
+            setSearch('');
+            setSymbolSearchOpen(true);
+          }}
         >
           <Search size={17} aria-hidden="true" />
           <span>{selected?.symbol ?? 'Choose a symbol'}</span>
@@ -140,24 +171,12 @@ export function AnalysisPage({
             <ChartLine size={17} aria-hidden="true" />
           </button>
         </div>
-        <div className="analysis-tool-group">
-          <button
-            type="button"
-            className="button button-ghost analysis-indicators-trigger"
-            aria-haspopup="dialog"
-            onClick={() => openDialog('indicators')}
-            disabled={!selected}
-          >
-            <SlidersHorizontal size={16} aria-hidden="true" />
-            Indicators
-          </button>
-        </div>
       </header>
       <Modal
-        open={dialog === 'symbols'}
+        open={symbolSearchOpen}
         title="Research symbol search"
         className="analysis-picker-dialog"
-        onClose={() => setDialog(null)}
+        onClose={() => setSymbolSearchOpen(false)}
       >
         <label className="analysis-picker-search">
           <Search size={17} aria-hidden="true" />
@@ -178,7 +197,7 @@ export function AnalysisPage({
               aria-pressed={selected !== undefined && seriesKey(selected) === seriesKey(row)}
               onClick={() => {
                 setChosen(seriesKey(row));
-                setDialog(null);
+                setSymbolSearchOpen(false);
               }}
             >
               <span>
@@ -194,51 +213,6 @@ export function AnalysisPage({
           {!symbolResults.length && <p>No stored series match.</p>}
         </div>
       </Modal>
-      <Modal
-        open={dialog === 'indicators'}
-        title="Research indicators"
-        className="analysis-picker-dialog"
-        onClose={() => setDialog(null)}
-      >
-        <label className="analysis-picker-search">
-          <Search size={17} aria-hidden="true" />
-          <input
-            autoFocus
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search indicators"
-            aria-label="Search indicators"
-          />
-        </label>
-        <div className="analysis-picker-list">
-          {indicatorResults.map((period) => (
-            <label key={period} className="analysis-picker-row">
-              <span>EMA {period}</span>
-              <input
-                type="checkbox"
-                checked={emaPeriods.includes(period)}
-                onChange={(event) => {
-                  const checked = event.target.checked;
-                  setEmaPeriods((current) =>
-                    checked ? [...current, period] : current.filter((value) => value !== period),
-                  );
-                }}
-              />
-            </label>
-          ))}
-          {showCrossoverSetting && (
-            <label className="analysis-picker-row">
-              <span>Crossover arrows</span>
-              <input
-                type="checkbox"
-                checked={showCrosses}
-                onChange={(event) => setShowCrosses(event.target.checked)}
-              />
-            </label>
-          )}
-          {!indicatorResults.length && !showCrossoverSetting && <p>No indicators match.</p>}
-        </div>
-      </Modal>
       {catalog.isPending && <p role="status">Loading stored research series…</p>}
       {catalog.error && <p role="alert">{catalog.error.message}</p>}
       {catalog.data?.length === 0 && (
@@ -248,8 +222,73 @@ export function AnalysisPage({
         <ResearchDataWindow
           key={seriesKey(selected)}
           storedSeries={selected}
-          emaPeriods={emaPeriods}
+          emaPeriods={showEma ? emaPeriods : []}
           showCrosses={showCrosses}
+          overlays={overlays}
+          indicatorControls={
+            <ResearchDataSection title="Indicators">
+              <div className="analysis-indicator-options">
+                <div className="research-ema-option">
+                  <input
+                    type="checkbox"
+                    aria-label="Show EMA lines"
+                    checked={showEma}
+                    onChange={(event) => setShowEma(event.target.checked)}
+                  />
+                  <details>
+                    <summary>EMA</summary>
+                    {EMA_PERIODS.map((period) => (
+                      <label className="analysis-indicator-option" key={period}>
+                        <input
+                          type="checkbox"
+                          aria-label={`EMA ${period}`}
+                          checked={emaPeriods.includes(period)}
+                          onChange={(event) => setPrimaryEma(period, event.target.checked)}
+                        />
+                        <span>{period}</span>
+                      </label>
+                    ))}
+                  </details>
+                </div>
+                <label className="analysis-indicator-option">
+                  <input
+                    type="checkbox"
+                    checked={showCrosses}
+                    onChange={(event) => setShowCrosses(event.target.checked)}
+                  />
+                  <span>Crossover arrows</span>
+                </label>
+                {overlayOptions.map(([key, label]) => (
+                  <label key={key} className="analysis-indicator-option">
+                    <input
+                      type="checkbox"
+                      checked={overlays[key]}
+                      onChange={(event) => {
+                        const checked = event.target.checked;
+                        setOverlays((current) => ({ ...current, [key]: checked }));
+                      }}
+                    />
+                    <span>{label}</span>
+                  </label>
+                ))}
+                {comparisons.length > 0 && (
+                  <select
+                    aria-label="Compare EMA alignment timeframe"
+                    value={comparisonTimeframe ?? ''}
+                    onChange={(event) => setComparison(event.target.value)}
+                  >
+                    <option value="">Higher timeframe</option>
+                    {comparisons.map((period) => (
+                      <option key={period} value={period}>
+                        {period}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            </ResearchDataSection>
+          }
+          comparisonTimeframe={comparisonTimeframe}
           chartStyle={chartStyle}
         />
       )}

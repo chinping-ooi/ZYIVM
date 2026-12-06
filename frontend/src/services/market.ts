@@ -300,14 +300,73 @@ type EmaIntelligence = {
   crossed_above: number[];
   crossed_below: number[];
   slopes: Record<string, number | null>;
+  slopes_percent: Record<string, number | null>;
+  slope_lookback: number;
+  distance_first: number;
+  distance_second: number;
+  distance_price: number | null;
+  distance_percent: number | null;
   spread_percent: number | null;
   close_to_ema20_percent: number | null;
+};
+type ConfirmedSwing = {
+  side: 'high' | 'low';
+  label: 'H' | 'HH' | 'LH' | 'L' | 'HL' | 'LL';
+  pivot_open_time: string;
+  price: string;
+};
+
+type StructurePoint = {
+  support: number | null;
+  resistance: number | null;
+  support_line: number | null;
+  resistance_line: number | null;
+  direction: string | null;
+  events: string[];
+};
+type EmaFlipPoint = {
+  state: string;
+  direction: string | null;
+  crossed: number[];
+  age: number | null;
+  conditions: string[];
+  outcomes: boolean[];
 };
 export type IndicatorPoint = {
   open_time: string;
   ema_intelligence?: EmaIntelligence;
-} & Record<string, number | string | EmaIntelligence | null | undefined>;
-export async function fetchIndicators(series: StoredSeries): Promise<IndicatorPoint[]> {
+  confirmed_swings?: ConfirmedSwing[];
+  structure?: StructurePoint;
+  ema_flip?: EmaFlipPoint;
+  patterns?: string[];
+  regimes?: string[];
+  higher_alignment?: string | null;
+} & Record<
+  string,
+  | number
+  | string
+  | EmaIntelligence
+  | ConfirmedSwing[]
+  | StructurePoint
+  | EmaFlipPoint
+  | string[]
+  | null
+  | undefined
+>;
+type FlipStatistics = {
+  outcome_bars: number;
+  target_percent: number;
+  evaluated: number;
+  pending: number;
+  unavailable: number;
+  successful: number;
+  success_rate_percent: number | null;
+};
+
+export async function fetchIndicators(
+  series: StoredSeries,
+  comparisonTimeframe?: string,
+): Promise<{ points: IndicatorPoint[]; flipStatistics: FlipStatistics }> {
   const params = new URLSearchParams({
     provider: series.provider_id,
     timeframe: series.timeframe,
@@ -316,6 +375,7 @@ export async function fetchIndicators(series: StoredSeries): Promise<IndicatorPo
     end: new Date(Date.parse(series.last_time) + 1).toISOString(),
     period: '20',
   });
+  if (comparisonTimeframe) params.set('comparison_timeframe', comparisonTimeframe);
   const result = await marketRequest(`/instruments/${series.instrument_id}/indicators?${params}`);
   if (!result || typeof result !== 'object') throw new Error('Invalid indicator response.');
   const value = result as Record<string, unknown>;
@@ -323,12 +383,25 @@ export async function fetchIndicators(series: StoredSeries): Promise<IndicatorPo
     value.provider_id !== series.provider_id ||
     value.timeframe !== series.timeframe ||
     value.price_basis !== series.price_basis ||
+    (comparisonTimeframe && value.comparison_timeframe !== comparisonTimeframe) ||
     !Array.isArray(value.points)
   )
     throw new Error('Indicator provenance does not match the selected research series.');
+  const stats = value.flip_statistics as Record<string, unknown> | undefined;
+  if (
+    !stats ||
+    ['outcome_bars', 'target_percent', 'evaluated', 'pending', 'unavailable', 'successful'].some(
+      (key) => typeof stats[key] !== 'number' || !Number.isFinite(stats[key]),
+    ) ||
+    (stats.success_rate_percent !== null &&
+      (typeof stats.success_rate_percent !== 'number' ||
+        !Number.isFinite(stats.success_rate_percent)))
+  ) {
+    throw new Error('Invalid EMA Flip statistics.');
+  }
   const keys = ['ema_20', 'ema_50', 'ema_100', 'ema_200', 'bb_basis', 'bb_upper', 'bb_lower'];
   let previous = -Infinity;
-  return value.points.map((point: IndicatorPoint) => {
+  const points = value.points.map((point: IndicatorPoint) => {
     const time = Date.parse(point.open_time);
     if (
       !Number.isFinite(time) ||
@@ -339,7 +412,28 @@ export async function fetchIndicators(series: StoredSeries): Promise<IndicatorPo
       )
     )
       throw new Error('Invalid indicator values.');
+    if (
+      point.confirmed_swings !== undefined &&
+      (!Array.isArray(point.confirmed_swings) ||
+        point.confirmed_swings.some(
+          (swing) =>
+            !swing ||
+            !(
+              swing.side === 'high'
+                ? ['H', 'HH', 'LH']
+                : swing.side === 'low'
+                  ? ['L', 'HL', 'LL']
+                  : []
+            ).includes(swing.label) ||
+            !(Date.parse(swing.pivot_open_time) < time) ||
+            typeof swing.price !== 'string' ||
+            !swing.price.trim() ||
+            !Number.isFinite(Number(swing.price)),
+        ))
+    )
+      throw new Error('Invalid confirmed swing data.');
     previous = time;
     return point;
   });
+  return { points, flipStatistics: stats as FlipStatistics };
 }

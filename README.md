@@ -324,4 +324,34 @@ In Research Data Window, **Show EMA chart** opens a local Lightweight Charts vie
 
 Open **Analysis** from the right icon sidebar for the full-width EMA research chart. The series selector uses the stored symbol, timeframe, provider and price basis. The local startup commands are the same as for Supercharts.
 
-The Analysis toolbar switches among available stored timeframes for the selected source and lets you toggle EMA lines and crossover arrows. Its Data Window sits beside the chart on wide screens.
+The Analysis toolbar selects the stored symbol and timeframe for the chart and its EMA calculations. Data Window starts with **Indicators**. Click any section heading to collapse or expand it independently. Use the EMA checkbox to hide or restore the EMA group, and expand EMA to choose lengths 5, 10, 20, 50, 100 and 200. Separate checkboxes control the other overlays.
+
+Analysis starts with current support and resistance, BOS/CHoCH, confirmed chart patterns and confirmed EMA Flips. The chart shows one marker per bar. Select a candle to read the complete events in Data Window. Indicators has separate toggles for swing labels, historical trendlines, sweeps, false breakouts, candlestick patterns and crossover arrows.
+
+Analysis also shows confirmed structure levels, BOS/CHoCH, sweeps, pattern and divergence events, EMA Flip states and historical outcomes, and independent market-regime labels. Use **Indicators** for structure and pattern overlays. Use the **Higher timeframe** field in Data Window to compare alignment from the same stored provider and price basis. The existing local startup commands and database schema apply.
+
+Formula review updates preserve independent three-bar false-breakout windows (Structure v1.2), distinguish mixed EMA alignment from market direction (Regime v1.1), and count exact terminal-return targets despite floating-point rounding (EMA Flip v1.1). Data Window uses the same server-computed Flip outcome statistics as the API.
+
+Phase 04.1 separates evaluated, pending and unavailable EMA Flip outcomes by confirmation date. The indicators endpoint accepts `ema_slope_lookback` (default 5) and two distinct supported periods via `ema_distance_first` and `ema_distance_second` (defaults 5 and 20). Trend strength uses the absolute EMA20 percentage slope over that lookback. A zero ATR baseline yields unavailable volatility. Analysis uses the existing startup commands above and requires no schema migration.
+
+### Phase 05 — Strategy & Backtesting
+
+Start the app with the existing local startup commands. Open **Backtesting** from the right icon sidebar or visit [Strategy & Backtesting](http://127.0.0.1:5173/backtesting). Use the compact settings column to choose a market, dates, rules and costs, then run. Results show price/equity/drawdown and four summary metrics. Expand performance, holdout and trade sections for details. On smaller screens, settings and results stack vertically. The simulation uses closed OHLCV from that provider and price basis. An empty catalog or insufficient warm-up prevents a run. No migration is required.
+
+- **Strategy Lab** selects EMA crossover, alignment or confirmed Flip for entry and exit. Risk controls support fixed, ATR and confirmed-support stops, plus fixed, reward/risk or dynamic-resistance targets. Choose cash-allocation or risk-budget sizing.
+- **Simulation** uses closed-bar signals and next observed open fills, charges commission/spread/slippage, and takes the stop first if both levels touch on one bar. Price markers, equity, drawdown, trade details and performance metrics use the backend fills.
+- **Validation** can reserve a chronological holdout and split it into consecutive independently funded folds. Each uses the same preselected settings and earlier-only warm-up. Strategy editing and performance comparisons are manual.
+- **Record and export** saves strategy snapshots and run results in this browser's IndexedDB. Compare with any archived run and export JSON with parameters, the strategy algorithm version, the input SHA-256, bars, trades, curves and metrics. The backend requests no write access.
+- `POST /api/v1/backtesting/runs` accepts the exact instrument ID, provider, timeframe, price basis, UTC date range, strategy and cost assumptions. See [Backtesting Rules v1.0](docs/research/BACKTESTING_RULES.md) for execution and metric definitions.
+
+The baseline is long-only and cash-funded. It uses a small shared Python simulator to make event ordering and conservative fill assumptions explicit. VectorBT sweeps, automated fitting and account-wide history remain outside this baseline. AAPL daily verification with existing stored yfinance split-adjusted data produced 40 trades with defaults. The browser check also covered two holdout folds, chart rendering, archive, a fee comparison, version saving and JSON download. This run describes the stored sample and settings.
+
+The Backtesting right sidebar **?** button opens the usage guide. Expand **Calculations** for grouped execution, costs, sizing, risk, performance and validation formulas with examples.
+
+The usage guide includes English and Chinese explanations and formulas. Rule definitions use left-aligned text with the translation directly below each explanation.
+
+Guide rule entries stack the title, English explanation and Chinese translation vertically.
+
+The former TradingView chart help dialog and Chart help rail action have been removed. The Backtesting question-mark action opens its dedicated bilingual guide.
+
+All right-sidebar actions stay visible across workspace pages. Backtesting can open the shared research drawers directly.

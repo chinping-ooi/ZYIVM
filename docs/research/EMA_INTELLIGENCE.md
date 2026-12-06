@@ -27,3 +27,9 @@ Each result attaches to the candle's UTC opening time in the indicators API. Inc
 - Appending later candles leaves prior results unchanged.
 
 EMA Flip lifecycle, compression and expansion thresholds, exhaustion, multi-timeframe alignment, outcome rates, market structure, patterns and regimes require their own specifications.
+
+## v1.1 — normalized slope and selected-pair distance
+
+Keep the v1.0 metrics. Add one signed percentage slope per EMA: `100 × (EMA[t] − EMA[t−L]) / EMA[t−L]`, where L defaults to five observed closed bars and is configurable from 1 to 500. Report null until both values exist and the reference EMA is positive.
+
+For two distinct selected EMA periods from the supported six, return their signed price distance `EMA[first] − EMA[second]` and that distance as a percentage of the current close. The default pair is 5 and 20. Return null until both EMAs exist, and return null for the percentage when the close is nonpositive. Reversing the pair reverses the sign. Echo the selected pair and slope lookback.

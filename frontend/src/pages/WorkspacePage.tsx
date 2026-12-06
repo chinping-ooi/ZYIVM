@@ -20,7 +20,13 @@ import { AnalysisPage } from './AnalysisPage';
 import { useWorkspace } from '../stores/workspace';
 
 /** Only regions 4/5 are customized. Regions 1/2/3 remain the native chart. */
-export function WorkspacePage({ analysis = false }: { analysis?: boolean }) {
+export function WorkspacePage({
+  analysis = false,
+  panelsOnly = false,
+}: {
+  analysis?: boolean;
+  panelsOnly?: boolean;
+}) {
   const {
     chartSelection,
     chartDefaults,
@@ -98,30 +104,36 @@ export function WorkspacePage({ analysis = false }: { analysis?: boolean }) {
         widgetInterval(item.timeframe) === chartSelection.interval,
     )?.id;
   return (
-    <div className="workspace workspace-native workspace-custom-sidebar">
-      <div
-        className={analysis ? 'workspace-chart-region analysis-region' : 'workspace-chart-region'}
-      >
-        {analysis ? (
-          <AnalysisPage
-            key={
-              selectedWatchItem
-                ? seriesKey(selectedWatchItem)
-                : chartSelection.symbol + '|' + chartSelection.interval
-            }
-            watchItem={selectedWatchItem}
-            onSeriesChange={setAnalysisSeries}
-          />
-        ) : (
-          <TradingViewChart
-            key={chartSelection.symbol + '|' + chartSelection.interval}
-            symbol={chartSelection.symbol}
-            interval={chartSelection.interval}
-            watchlist={nativeWatchlist}
-            preferences={chartDefaults}
-          />
-        )}
-      </div>
+    <div
+      className={
+        panelsOnly ? 'workspace-panels-only' : 'workspace workspace-native workspace-custom-sidebar'
+      }
+    >
+      {!panelsOnly && (
+        <div
+          className={analysis ? 'workspace-chart-region analysis-region' : 'workspace-chart-region'}
+        >
+          {analysis ? (
+            <AnalysisPage
+              key={
+                selectedWatchItem
+                  ? seriesKey(selectedWatchItem)
+                  : chartSelection.symbol + '|' + chartSelection.interval
+              }
+              watchItem={selectedWatchItem}
+              onSeriesChange={setAnalysisSeries}
+            />
+          ) : (
+            <TradingViewChart
+              key={chartSelection.symbol + '|' + chartSelection.interval}
+              symbol={chartSelection.symbol}
+              interval={chartSelection.interval}
+              watchlist={nativeWatchlist}
+              preferences={chartDefaults}
+            />
+          )}
+        </div>
+      )}
       <WorkspaceSidebar
         menuId={menuId}
         onAdd={() => {
@@ -228,38 +240,6 @@ export function WorkspacePage({ analysis = false }: { analysis?: boolean }) {
             );
           })}
         </div>
-      </Modal>
-
-      <Modal open={modal === 'help'} title="TradingView chart" onClose={() => setModal(null)}>
-        <p>
-          Use TradingView's native toolbar for Indicators, chart types, symbol search, intervals and
-          Snapshot. Use the custom Main Sidebar for the research watchlist and official
-          symbol-information widgets. Controls and available markets follow the hosted widget, which
-          differs from TradingView's full website.
-        </p>
-        <p>
-          Mapped research symbols sync to the TradingView watchlist. TradingView selections and
-          edits stay inside the widget. Changes to the synced symbol list or chart selection reload
-          the widget and may reset unsaved drawings and settings.
-        </p>
-        <p>
-          Native dialogs are positioned by TradingView inside its full workspace. Application
-          research dialogs are centered on the viewport. Timeframe and chart-type popups are
-          anchored to their native buttons.
-        </p>
-        <p>
-          Object Tree/Data Window, keyboard commands and saving are limited to what this embed
-          offers. Full website parity is not claimed. Custom Python overlays and dependable
-          drawing/layout persistence remain unavailable/deferred.
-        </p>
-        <a
-          className="chart-refresh"
-          href="https://www.tradingview.com/widget-docs/widgets/charts/advanced-chart/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          TradingView widget documentation
-        </a>
       </Modal>
     </div>
   );

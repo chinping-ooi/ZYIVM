@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   fetchCandles,
@@ -8,7 +8,10 @@ import {
   type StoredSeries,
 } from '../../services/market';
 import type { WatchItem } from '../../services/monitor';
+import type { ResearchOverlays } from './EmaResearchChart';
 import { tradingViewSymbol, widgetInterval } from './tradingView';
+
+import { ResearchDataSection } from './ResearchDataSection';
 
 const EmaResearchChart = lazy(() =>
   import('./EmaResearchChart').then((module) => ({ default: module.EmaResearchChart })),
@@ -31,6 +34,9 @@ export function ResearchDataWindow({
   storedSeries,
   emaPeriods,
   showCrosses,
+  overlays,
+  indicatorControls,
+  comparisonTimeframe,
   chartStyle,
 }:
   | {
@@ -40,6 +46,9 @@ export function ResearchDataWindow({
       storedSeries?: never;
       emaPeriods?: never;
       showCrosses?: never;
+      overlays?: never;
+      indicatorControls?: never;
+      comparisonTimeframe?: never;
       chartStyle?: never;
     }
   | {
@@ -49,6 +58,9 @@ export function ResearchDataWindow({
       watchItem?: never;
       emaPeriods?: number[];
       showCrosses?: boolean;
+      overlays?: ResearchOverlays;
+      indicatorControls?: ReactNode;
+      comparisonTimeframe?: string;
       chartStyle?: 'candles' | 'line';
     }) {
   const [chosen, setChosen] = useState('');
@@ -83,16 +95,45 @@ export function ResearchDataWindow({
     refetchOnWindowFocus: false,
   });
   const indicators = useQuery({
-    queryKey: ['research-window', 'indicators', key, selected?.last_time],
-    queryFn: () => fetchIndicators(selected!),
+    queryKey: ['research-window', 'indicators', key, selected?.last_time, comparisonTimeframe],
+    queryFn: () =>
+      comparisonTimeframe
+        ? fetchIndicators(selected!, comparisonTimeframe)
+        : fetchIndicators(selected!),
     enabled: !!selected,
     retry: false,
     refetchOnWindowFocus: false,
   });
   const closed = candles.data?.filter((bar) => bar.is_closed) ?? [];
   const bar = closed.find((row) => row.open_time === barTime) ?? closed.at(-1);
-  const point = indicators.data?.find((row) => row.open_time === bar?.open_time);
+  const indicatorPoints = indicators.data?.points;
+  const point = indicatorPoints?.find((row) => row.open_time === bar?.open_time);
   const intelligence = point?.ema_intelligence;
+  const flipStatistics = indicators.data?.flipStatistics;
+  const labels = (values: string[] | undefined) =>
+    values?.length
+      ? values
+          .map((value) => {
+            if (value.startsWith('liquidity_sweep_')) {
+              return value.endsWith('_up') ? 'Sweep above resistance' : 'Sweep below support';
+            }
+            if (value.startsWith('false_breakout_')) {
+              return value.endsWith('_up') ? 'Failed upside breakout' : 'Failed downside breakout';
+            }
+            const words = value.replace(/_(up|down)$/, (_, direction: string) =>
+              direction === 'up' ? ' · Bullish' : ' · Bearish',
+            );
+            return words
+              .split(/[_ ]/)
+              .map(
+                (word) =>
+                  ({ bos: 'BOS', choch: 'CHoCH', rsi: 'RSI', macd: 'MACD' })[word] ??
+                  word.charAt(0).toUpperCase() + word.slice(1),
+              )
+              .join(' ');
+          })
+          .join(' · ')
+      : '—';
   const change = bar ? bar.close - bar.open : null;
   const percent = bar && bar.open !== 0 && change !== null ? (change / bar.open) * 100 : null;
   const displaySymbol = selected && tradingViewSymbol(selected.symbol, selected.exchange);
@@ -131,8 +172,7 @@ export function ResearchDataWindow({
             </p>
           )}
           {candidates.length > 1 && (
-            <label>
-              Research source
+            <ResearchDataSection title="Research source">
               <select
                 aria-label="Research source"
                 value={selected ? key : ''}
@@ -148,7 +188,7 @@ export function ResearchDataWindow({
                   </option>
                 ))}
               </select>
-            </label>
+            </ResearchDataSection>
           )}
         </>
       )}
@@ -164,7 +204,7 @@ export function ResearchDataWindow({
           {bar && (
             <>
               <div className={storedSeries ? 'analysis-chart-column' : undefined}>
-                {candles.data && indicators.data && (
+                {candles.data && indicatorPoints && (
                   <>
                     {!storedSeries && (
                       <button
@@ -181,11 +221,12 @@ export function ResearchDataWindow({
                         <EmaResearchChart
                           key={key}
                           candles={candles.data}
-                          indicators={indicators.data}
+                          indicators={indicatorPoints}
                           priceDigits={priceDigits}
                           onSelectCandle={setBarTime}
                           emaPeriods={emaPeriods}
                           showCrosses={showCrosses}
+                          overlays={overlays}
                           chartStyle={chartStyle}
                         />
                       </Suspense>
@@ -199,8 +240,8 @@ export function ResearchDataWindow({
                 tabIndex={storedSeries ? -1 : undefined}
               >
                 {storedSeries && <h2>Data Window</h2>}
-                <label>
-                  Research candle
+                {indicatorControls}
+                <ResearchDataSection title="Research candle">
                   <select
                     aria-label="Research candle"
                     value={barTime}
@@ -213,21 +254,21 @@ export function ResearchDataWindow({
                       </option>
                     ))}
                   </select>
-                </label>
-                <dl className="research-data-group">
-                  <div className="research-data-row">
-                    <dt>Date</dt>
-                    <dd>{localTime(bar.open_time, { dateStyle: 'medium' })}</dd>
-                  </div>
-                  <div className="research-data-row">
-                    <dt>Time · UTC+8</dt>
-                    <dd>{localTime(bar.open_time, { timeStyle: 'short' })}</dd>
-                  </div>
-                </dl>
-                <section className="research-data-group" aria-label="OHLCV">
-                  <h3>
-                    {selected.symbol} · {selected.timeframe} · {selected.provider_id}
-                  </h3>
+                  <dl>
+                    <div className="research-data-row">
+                      <dt>Date</dt>
+                      <dd>{localTime(bar.open_time, { dateStyle: 'medium' })}</dd>
+                    </div>
+                    <div className="research-data-row">
+                      <dt>Time · UTC+8</dt>
+                      <dd>{localTime(bar.open_time, { timeStyle: 'short' })}</dd>
+                    </div>
+                  </dl>
+                </ResearchDataSection>
+                <ResearchDataSection
+                  label="OHLCV"
+                  title={`${selected.symbol} · ${selected.timeframe} · ${selected.provider_id}`}
+                >
                   <dl>
                     {row('Open', bar.open, tone)}
                     {row('High', bar.high, tone)}
@@ -241,22 +282,22 @@ export function ResearchDataWindow({
                     </div>
                     {row('Volume', bar.volume)}
                   </dl>
-                </section>
+                </ResearchDataSection>
                 {indicators.isPending && <p role="status">Calculating Python indicators…</p>}
                 {indicators.error && <p role="alert">{indicators.error.message}</p>}
                 {indicators.data && (
                   <>
-                    <section className="research-data-group" aria-label="EMA values">
-                      <h3>EMA 20 / 50 / 100 / 200</h3>
-                      <dl>
-                        {[20, 50, 100, 200].map((period) =>
-                          row(`EMA ${period}`, point?.[`ema_${period}`], 'research-ema'),
-                        )}
-                      </dl>
-                    </section>
+                    {(!emaPeriods || emaPeriods.length > 0) && (
+                      <ResearchDataSection title="EMA values">
+                        <dl>
+                          {(emaPeriods ?? [20, 50, 100, 200]).map((period) =>
+                            row(`EMA ${period}`, point?.[`ema_${period}`], 'research-ema'),
+                          )}
+                        </dl>
+                      </ResearchDataSection>
+                    )}
                     {intelligence && (
-                      <section className="research-data-group" aria-label="EMA Intelligence">
-                        <h3>EMA Intelligence</h3>
+                      <ResearchDataSection title="EMA Intelligence">
                         <dl>
                           <div className="research-data-row">
                             <dt>Alignment</dt>
@@ -270,6 +311,14 @@ export function ResearchDataWindow({
                           {row('EMA spread (%)', intelligence.spread_percent)}
                           {row('Close to EMA 20 (%)', intelligence.close_to_ema20_percent)}
                           {row('EMA 20 slope / bar', intelligence.slopes['20'])}
+                          {row(
+                            `EMA 20 slope · ${intelligence.slope_lookback} bars (%)`,
+                            intelligence.slopes_percent['20'],
+                          )}
+                          {row(
+                            `EMA ${intelligence.distance_first} to ${intelligence.distance_second} distance (% of close)`,
+                            intelligence.distance_percent,
+                          )}
                           {[
                             ['EMA 5 crossed above', intelligence.crossed_above],
                             ['EMA 5 crossed below', intelligence.crossed_below],
@@ -284,16 +333,117 @@ export function ResearchDataWindow({
                             </div>
                           ))}
                         </dl>
-                      </section>
+                      </ResearchDataSection>
                     )}
-                    <section className="research-data-group" aria-label="Bollinger Bands">
-                      <h3>BB · 20 SMA · 2σ</h3>
+                    {point?.confirmed_swings && (
+                      <ResearchDataSection title="Market Structure">
+                        {point.confirmed_swings.length ? (
+                          <dl>
+                            {point.confirmed_swings.map((swing) => (
+                              <div className="research-data-row" key={swing.side}>
+                                <dt>
+                                  {swing.label} ·{' '}
+                                  {localTime(swing.pivot_open_time, {
+                                    dateStyle: 'medium',
+                                    timeStyle: 'short',
+                                  })}
+                                </dt>
+                                <dd>{format(Number(swing.price), priceDigits)}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                        ) : (
+                          <p className="research-data-note">No swing confirmed on this candle.</p>
+                        )}
+                      </ResearchDataSection>
+                    )}
+                    {point?.structure && (
+                      <ResearchDataSection title="Structure levels">
+                        <dl>
+                          {row('Support', point.structure.support)}
+                          {row('Resistance', point.structure.resistance)}
+                          {row('Support trendline', point.structure.support_line)}
+                          {row('Resistance trendline', point.structure.resistance_line)}
+                          <div className="research-data-row">
+                            <dt>Events</dt>
+                            <dd>{labels(point.structure.events)}</dd>
+                          </div>
+                        </dl>
+                      </ResearchDataSection>
+                    )}
+                    {point?.ema_flip && flipStatistics && (
+                      <ResearchDataSection title="EMA Flip">
+                        <dl>
+                          <div className="research-data-row">
+                            <dt>State</dt>
+                            <dd>
+                              {point.ema_flip.state}{' '}
+                              {point.ema_flip.direction === 'up'
+                                ? '· Bullish'
+                                : point.ema_flip.direction === 'down'
+                                  ? '· Bearish'
+                                  : ''}
+                            </dd>
+                          </div>
+                          <div className="research-data-row">
+                            <dt>EMA targets crossed</dt>
+                            <dd>{point.ema_flip.crossed.join(', ') || '—'}</dd>
+                          </div>
+                          {row('Elapsed bars', point.ema_flip.age)}
+                          <div className="research-data-row">
+                            <dt>Conditions</dt>
+                            <dd>{labels(point.ema_flip.conditions)}</dd>
+                          </div>
+                          <div className="research-data-row">
+                            <dt>Historical outcomes</dt>
+                            <dd>
+                              {flipStatistics.successful} / {flipStatistics.evaluated} met target ·{' '}
+                              {flipStatistics.pending} pending · {flipStatistics.unavailable}{' '}
+                              unavailable
+                            </dd>
+                          </div>
+                          <div className="research-data-row">
+                            <dt>Success rate</dt>
+                            <dd>
+                              {flipStatistics.success_rate_percent === null
+                                ? 'No evaluated signals'
+                                : `${format(flipStatistics.success_rate_percent)}%`}
+                            </dd>
+                          </div>
+                        </dl>
+                        <p className="research-data-note">
+                          Stored history · {flipStatistics.target_percent}% directional target at
+                          the close {flipStatistics.outcome_bars} bars later.
+                        </p>
+                      </ResearchDataSection>
+                    )}
+                    {(point?.patterns || point?.regimes || comparisonTimeframe) && (
+                      <ResearchDataSection title="Patterns and regimes">
+                        <dl>
+                          <div className="research-data-row">
+                            <dt>Patterns</dt>
+                            <dd>{labels(point?.patterns)}</dd>
+                          </div>
+                          <div className="research-data-row">
+                            <dt>Market regimes</dt>
+                            <dd>{labels(point?.regimes)}</dd>
+                          </div>
+                          {comparisonTimeframe && (
+                            <div className="research-data-row">
+                              <dt>{comparisonTimeframe} EMA alignment</dt>
+                              <dd>{point?.higher_alignment ?? 'Unavailable / warming up'}</dd>
+                            </div>
+                          )}
+                        </dl>
+                      </ResearchDataSection>
+                    )}
+                    <ResearchDataSection label="Bollinger Bands" title="BB · 20 SMA · 2σ">
                       <dl>
                         {row('Basis', point?.bb_basis, 'research-ema')}
                         {row('Upper', point?.bb_upper, 'research-band')}
                         {row('Lower', point?.bb_lower, 'research-band')}
                       </dl>
-                    </section>
+                    </ResearchDataSection>
                     <p className="research-data-note">
                       — means missing data or indicator warm-up. EMA uses an SMA seed; BB uses close
                       prices and population standard deviation. Values follow stored bars, not live

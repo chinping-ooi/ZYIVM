@@ -107,3 +107,19 @@ def test_ema_intelligence_crosses_after_equality_and_ignores_warmup():
     assert result[200]["crossed_above"] == [10, 20, 50, 100, 200]
     assert result[201]["crossed_below"] == [10, 20, 50, 100, 200]
     assert result[200]["close_to_ema20_percent"] == pytest.approx(26.3888888889)
+
+
+def test_normalized_slope_and_signed_pair_distance():
+    closes = [float(value) for value in range(100, 126)]
+    values = calculate(candles([int(close) for close in closes]))
+    result = calculate_ema_intelligence(closes, values, 5)
+    assert result[23]["slopes_percent"]["20"] is None
+    assert result[24]["slopes_percent"]["20"] == pytest.approx(5 / 109.5 * 100)
+    assert result[-1]["distance_price"] == pytest.approx(7.5)
+    assert result[-1]["distance_percent"] == pytest.approx(7.5 / 125 * 100)
+    reversed_pair = calculate_ema_intelligence(closes, values, 5, (20, 5))
+    assert reversed_pair[-1]["distance_price"] == pytest.approx(-7.5)
+    assert (
+        calculate_ema_intelligence([*closes[:-1], 0], values)[-1]["distance_percent"]
+        is None
+    )

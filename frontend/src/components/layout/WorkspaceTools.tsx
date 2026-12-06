@@ -8,9 +8,11 @@ import {
   CalendarDays,
   ChartNoAxesCombined,
   ChartLine,
+  History,
   Settings2,
   Plus,
 } from 'lucide-react';
+import { BacktestingGuide } from '../chart/BacktestingGuide';
 import { ToolbarButton } from '../common/ToolbarButton';
 import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router';
@@ -20,9 +22,9 @@ import { toggleFullscreen } from '../../utils/fullscreen';
 export function WorkspaceTools({ onOpenSettings }: { onOpenSettings: () => void }) {
   const { pathname } = useLocation();
   const isAnalysis = pathname === '/analysis';
-  const showWorkspaceTools = pathname === '/' || isAnalysis;
   const { sidebarPanel: activePanel, setSidebarPanel, setDialog } = useWorkspace();
   const [error, setError] = useState('');
+  const [guideOpen, setGuideOpen] = useState(false);
 
   function togglePanel(panel: WorkspacePanel) {
     setSidebarPanel(activePanel === panel ? null : panel);
@@ -40,11 +42,9 @@ export function WorkspaceTools({ onOpenSettings }: { onOpenSettings: () => void 
 
   return (
     <aside className="workspace-tools" aria-label="5 Icon Sidebar">
-      {showWorkspaceTools && (
-        <div className="workspace-tools-header" role="group" aria-label="Workspace display">
-          <ToolbarButton icon={Expand} label="Fullscreen" onClick={fullscreen} iconOnly />
-        </div>
-      )}
+      <div className="workspace-tools-header" role="group" aria-label="Workspace display">
+        <ToolbarButton icon={Expand} label="Fullscreen" onClick={fullscreen} iconOnly />
+      </div>
       <nav aria-label="Application navigation">
         <NavLink
           to="/"
@@ -61,10 +61,18 @@ export function WorkspaceTools({ onOpenSettings }: { onOpenSettings: () => void 
           aria-label="Analysis"
           title="Analysis"
           onClick={() => setSidebarPanel(null)}
-          className="button button-ghost button-icon workspace-analysis-link"
+          className="button button-ghost button-icon"
         >
           <ChartLine aria-hidden="true" />
-          <span>Analysis</span>
+        </NavLink>
+        <NavLink
+          to="/backtesting"
+          aria-label="Backtesting"
+          title="Backtesting"
+          onClick={() => setSidebarPanel(null)}
+          className="button button-ghost button-icon"
+        >
+          <History aria-hidden="true" />
         </NavLink>
         <ToolbarButton
           icon={Settings2}
@@ -75,75 +83,71 @@ export function WorkspaceTools({ onOpenSettings }: { onOpenSettings: () => void 
           }}
           iconOnly
         />
+        <ToolbarButton
+          icon={CircleHelp}
+          label="Backtesting guide · 回测使用说明"
+          onClick={() => setGuideOpen(true)}
+          iconOnly
+        />
       </nav>
-      {showWorkspaceTools && (
-        <div role="group" aria-label="Research panels">
-          <ToolbarButton
-            icon={BookMarked}
-            label="Research watchlist"
-            active={activePanel === 'watchlist'}
-            onClick={() => togglePanel('watchlist')}
-            iconOnly
-          />
-          <ToolbarButton
-            icon={Plus}
-            label="Add to research watchlist"
-            onClick={() => {
+      <div role="group" aria-label="Research panels">
+        <ToolbarButton
+          icon={BookMarked}
+          label="Research watchlist"
+          active={activePanel === 'watchlist'}
+          onClick={() => togglePanel('watchlist')}
+          iconOnly
+        />
+        <ToolbarButton
+          icon={Plus}
+          label="Add to research watchlist"
+          onClick={() => {
+            setSidebarPanel(null);
+            setDialog('add-watchlist');
+          }}
+          iconOnly
+        />
+        <ToolbarButton
+          icon={Info}
+          label="Research symbol information"
+          active={activePanel === 'info'}
+          onClick={() => togglePanel('info')}
+          iconOnly
+        />
+        <ToolbarButton
+          icon={TableProperties}
+          label="Research Data Window"
+          active={activePanel === 'data'}
+          onClick={() => {
+            const analysisData = isAnalysis
+              ? document.getElementById('analysis-data-window')
+              : null;
+            if (analysisData) {
               setSidebarPanel(null);
-              setDialog('add-watchlist');
-            }}
-            iconOnly
-          />
-          <ToolbarButton
-            icon={Info}
-            label="Research symbol information"
-            active={activePanel === 'info'}
-            onClick={() => togglePanel('info')}
-            iconOnly
-          />
-          <ToolbarButton
-            icon={TableProperties}
-            label="Research Data Window"
-            active={activePanel === 'data'}
-            onClick={() => {
-              const analysisData = isAnalysis
-                ? document.getElementById('analysis-data-window')
-                : null;
-              if (analysisData) {
-                setSidebarPanel(null);
-                analysisData.focus();
-              } else {
-                togglePanel('data');
-              }
-            }}
-            iconOnly
-          />
-          <ToolbarButton
-            icon={Newspaper}
-            label="News Feed"
-            active={activePanel === 'news'}
-            onClick={() => togglePanel('news')}
-            iconOnly
-          />
-          <ToolbarButton
-            icon={CalendarDays}
-            label="Economic Calendar"
-            active={activePanel === 'calendar'}
-            onClick={() => togglePanel('calendar')}
-            iconOnly
-          />
-          <ToolbarButton
-            icon={CircleHelp}
-            label="Chart help"
-            onClick={() => {
-              setSidebarPanel(null);
-              setDialog('help');
-            }}
-            iconOnly
-          />
-        </div>
-      )}
-      {showWorkspaceTools && error && (
+              analysisData.focus();
+            } else {
+              togglePanel('data');
+            }
+          }}
+          iconOnly
+        />
+        <ToolbarButton
+          icon={Newspaper}
+          label="News Feed"
+          active={activePanel === 'news'}
+          onClick={() => togglePanel('news')}
+          iconOnly
+        />
+        <ToolbarButton
+          icon={CalendarDays}
+          label="Economic Calendar"
+          active={activePanel === 'calendar'}
+          onClick={() => togglePanel('calendar')}
+          iconOnly
+        />
+      </div>
+      <BacktestingGuide open={guideOpen} onClose={() => setGuideOpen(false)} />
+      {error && (
         <p className="workspace-action-error" role="status">
           {error}
         </p>

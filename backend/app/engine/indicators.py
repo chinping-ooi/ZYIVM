@@ -31,17 +31,7 @@ def ema(values: list[float], period: int) -> list[float | None]:
     return output
 
 
-def calculate(
-    candles: list[Candle],
-    period: int = 20,
-    fast_period: int = 12,
-    slow_period: int = 26,
-    signal_period: int = 9,
-) -> dict[str, list[float | None]]:
-    if not 2 <= period <= 500:
-        raise ValueError("Period must be between 2 and 500")
-    if not 2 <= fast_period < slow_period <= 500 or not 2 <= signal_period <= 500:
-        raise ValueError("Invalid MACD periods")
+def validate_closed_series(candles: list[Candle]) -> None:
     if candles:
         identity = (
             candles[0].instrument_id,
@@ -63,6 +53,20 @@ def calculate(
             ):
                 raise ValueError("Expected ordered closed candles")
             previous = candle.open_time
+
+
+def calculate(
+    candles: list[Candle],
+    period: int = 20,
+    fast_period: int = 12,
+    slow_period: int = 26,
+    signal_period: int = 9,
+) -> dict[str, list[float | None]]:
+    if not 2 <= period <= 500:
+        raise ValueError("Period must be between 2 and 500")
+    if not 2 <= fast_period < slow_period <= 500 or not 2 <= signal_period <= 500:
+        raise ValueError("Invalid MACD periods")
+    validate_closed_series(candles)
     closes = [float(c.close) for c in candles]
     highs = [float(c.high) for c in candles]
     lows = [float(c.low) for c in candles]

@@ -1,0 +1,15 @@
+# EMA Flip v1.1
+
+Use closed candles and EMA Intelligence v1.0 for one stored series. A sequence starts on the first EMA5 cross after all six EMAs are available on both the current and preceding bar. Up and down use the same rules. Record target periods in order of observation, with simultaneous crosses ordered by target period. Optional strict order requires 10, 20, 50, 100 and 200 in that order. An ambiguous start with both directions does not start a sequence.
+
+Defaults: 30 observed bars from start through confirmation, strict order off, minimum confirmation separation zero percent. A cross back through any previously passed target fails the sequence. A strict-order violation fails it. The sequence expires if its age exceeds the configured duration. Completion means all five targets were crossed. Confirmation also requires EMA5 to be strictly beyond each target with an absolute distance of at least the configured percent of the target value. Confirm on the first qualifying closed bar. The terminal output resets before the next bar. An invalidated sequence does not restart on the same bar.
+
+Measure confirmed outcomes using the close exactly N observed bars later, with defaults N=10 and a 2% directional return target. Equality qualifies. Treat directional returns within an absolute 1e-12 (decimal return units) of the target as equal to account for floating-point arithmetic. Use confirmation close as the baseline. The outcome appears at the evaluation bar, and incomplete outcomes remain pending in range statistics. Return data range, counts and the success rate of evaluated samples. No intrabar fills or probability claims.
+
+Compression enters when the EMA spread is at or below 1%. Expansion requires a rising spread, full alignment and a spread at or above 2%. Exhaustion requires full alignment, at least 5% absolute close-to-EMA20 distance in the trend direction and the first opposing EMA5/EMA10 cross. These thresholds are v1.0 research defaults. Null source metrics do not trigger events. Test direction symmetry, strict order, recross, expiry, incomplete outcomes and prefix stability.
+
+## v1.2 — outcome availability and cohort
+
+The candidate start bar is bar 1. Confirmation is allowed on bar 30 with defaults. A cross on bar 31 cannot rescue the expired candidate. A failed or expired candidate can re-arm only from a qualifying cross on a later bar. Keep the existing lifecycle and outcome boolean array.
+
+Count outcomes by confirmation cohort: confirmations are included only when their timestamps fall inside the requested range. The exact horizon bar must also be inside the range to evaluate an eligible confirmation. A nonpositive confirmation close makes the outcome unavailable immediately. Once the horizon matures, a nonpositive horizon close or unrepresentable return also makes it unavailable. Pending counts only eligible confirmations with an immature horizon. Evaluated includes both target hits and misses, and success rate uses only evaluated outcomes. Report the unavailable count separately. The confirmation itself remains part of the signal history.

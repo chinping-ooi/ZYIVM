@@ -1175,9 +1175,36 @@ This document is the consolidated proposal, not evidence that production functio
 ### Phase 04 — Technical Intelligence progress
 
 - [x] Specify and implement [EMA Intelligence v1.0](docs/research/EMA_INTELLIGENCE.md) on observed closed bars using shared Python EMA values. Surface alignment, pairwise crosses, spread, distance and slope through the existing indicators API and Research Data Window.
-- [ ] Version and implement EMA Flip lifecycle, compression/expansion, exhaustion and multi-timeframe alignment. Historical outcome statistics depend on defined evaluation rules.
-- [ ] Version and implement market structure, patterns and market regimes.
+- [x] Implement the versioned EMA Flip lifecycle, compression/expansion, exhaustion, and higher-timeframe alignment. Report historical outcomes against explicit horizon and target parameters.
+- [x] Implement versioned market structure, pattern/divergence detection and independent market-regime axes. Market-specific and cross-provider calibration remains dependent on data coverage.
 - [x] Render the EMA Intelligence series and crossing markers in a separate Lightweight Charts view inside Research Data Window. The hosted Supercharts widget does not expose an API for plotting Zyrels research series.
 - [x] Add a dedicated Analysis page with the existing stored-series EMA chart and candle details. Use an exact stored series from the series selector.
 - [x] Lay out Analysis as a chart beside its Data Window, with a stored-series, timeframe and indicator toolbar and the shared workspace icon rail.
 - [x] Refine the Analysis toolbar with searchable series and indicator dialogs, Candlesticks and Close Line controls, and a matched-height Data Window layout.
+- [x] Specify and implement [Market Structure v1.0](docs/research/MARKET_STRUCTURE.md) for confirmed HH/HL/LH/LL swings from stored closed candles, with optional chart labels and pivot details.
+
+- Analysis defaults to one marker per candle and the current support/resistance levels. Data Window starts with the overlay controls, including one collapsible EMA group with a master visibility checkbox and six length checkboxes. EMA uses the symbol and timeframe selected in the Analysis toolbar. Data Window sections expand and collapse independently.
+- Formula review revised false-breakout tracking (Structure v1.2), regime labels (v1.1), and exact Flip outcome boundaries (v1.1). Analysis reads the API outcome statistics directly.
+- [x] Phase 04.1 bounded refinement: classify EMA Flip outcome availability (v1.2), add normalized EMA slope and signed pair distance (v1.1), and report independent trend strength and unavailable volatility (regime v1.2). Keep the conservative higher-timeframe cutoff.
+- [ ] Phase 04.1 follow-up: advanced Flip excursions/time-to-target, alternative compression/expansion rules, and faster higher-timeframe availability when reliable metadata exists.
+- Phase 04 specifications: [EMA Flip](docs/research/EMA_FLIP.md), [Market Structure](docs/research/MARKET_STRUCTURE.md), [Patterns](docs/research/PATTERN_RECOGNITION.md), [Divergence](docs/research/DIVERGENCE.md) and [Market Regime](docs/research/MARKET_REGIME.md). The local Analysis page exposes these on existing stored OHLCV. No ingestion or schema change is required.
+
+### Phase 05 — Strategy & Backtesting progress
+
+- [x] Specify the first strategy and simulation rules in [Backtesting Rules v1.0](docs/research/BACKTESTING_RULES.md), sharing the existing EMA, ATR, EMA Flip and confirmed structure calculations.
+- [x] Add Strategy Lab controls for entry/exit, stop/target, sizing, capital, costs and chronological validation. Save immutable strategy snapshots in the local browser archive.
+- [x] Simulate exact stored closed series, record version and data fingerprint, and expose trades, equity/drawdown, required metrics, comparison and export.
+- [x] Verify deterministic results, next-open fills, conservative stop ordering and gap handling, costs, chronological segment isolation and real stored AAPL browser output.
+- The v1.0 baseline uses the shared Python simulator for explicit bar ordering. Strategy versions and runs are local browser records. VectorBT parameter sweeps and automated fitting are deferred.
+
+- Phase 05 UI refinement: compact settings beside results, contextual cost/validation explanations, four headline metrics and expandable detail tables, with a stacked narrow-screen layout.
+
+- Phase 05 usage guide: header button opens a centered dialog with usage steps, rule definitions, grouped expandable formulas and examples, result interpretation and browser archive details.
+
+- Phase 05 guide refinement: complete English/Chinese instructions and formula examples, with left-aligned rule descriptions.
+
+- Phase 05 controls: padded Run backtest button, icon-only Analysis navigation, and right-sidebar question-mark button for the bilingual guide.
+
+- User UI revision: remove the TradingView chart help modal and its Chart help icon from the workspace.
+
+- Sidebar visibility revision: keep functional right-rail actions visible on all pages and provide shared research drawers on Backtesting.

@@ -6,10 +6,25 @@ from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from app.common.errors import AppError
+from app.engine.ema_flip import (
+    VERSION as EMA_FLIP_VERSION,
+)
+from app.engine.ema_flip import FlipRules, calculate_flip, summarize_flip_outcomes
+from app.engine.ema_intelligence import (
+    DEFAULT_DISTANCE_PAIR,
+    DEFAULT_SLOPE_LOOKBACK,
+    align_higher_timeframe,
+    calculate_ema_intelligence,
+)
 from app.engine.ema_intelligence import VERSION as EMA_INTELLIGENCE_VERSION
-from app.engine.ema_intelligence import calculate_ema_intelligence
 from app.engine.indicators import calculate
+from app.engine.market_regime import VERSION as REGIME_VERSION
+from app.engine.market_regime import classify_regimes
+from app.engine.market_structure import VERSION as MARKET_STRUCTURE_VERSION
+from app.engine.market_structure import calculate_market_structure
+from app.engine.patterns import detect_patterns
 from app.engine.sessions import stock_session
+from app.engine.structure_analysis import analyze_structure
 from app.modules.market.imports import import_candles
 from app.modules.market.jobs import list_jobs, list_quality, run_job
 from app.modules.market.schemas import (
@@ -163,6 +178,15 @@ def indicators(
     fast: int = Query(default=12, ge=2, le=500),
     slow: int = Query(default=26, ge=2, le=500),
     signal: int = Query(default=9, ge=2, le=500),
+    comparison_timeframe: Timeframe | None = None,
+    ema_slope_lookback: int = Query(default=DEFAULT_SLOPE_LOOKBACK, ge=1, le=500),
+    ema_distance_first: int = DEFAULT_DISTANCE_PAIR[0],
+    ema_distance_second: int = DEFAULT_DISTANCE_PAIR[1],
+    flip_max_bars: int = Query(default=30, ge=1, le=500),
+    flip_strict: bool = False,
+    flip_min_separation: float = Query(default=0, ge=0, le=100),
+    flip_outcome_bars: int = Query(default=10, ge=1, le=500),
+    flip_outcome_target: float = Query(default=2, ge=0, le=100),
 ) -> dict[str, object]:
     if start.utcoffset() is None or end.utcoffset() is None or start >= end:
         raise AppError("invalid_range", "Provide timezone-aware start < end.", 422)
@@ -183,17 +207,97 @@ def indicators(
             "indicator_history_limit", "Indicator history exceeds 10000 bars.", 422
         )
     closed = [c for c in history if c.is_closed]
+    closes = [float(c.close) for c in closed]
     try:
         values = calculate(closed, period, fast, slow, signal)
+        intelligence = calculate_ema_intelligence(
+            closes,
+            values,
+            ema_slope_lookback,
+            (ema_distance_first, ema_distance_second),
+        )
     except ValueError:
         raise AppError(
             "invalid_indicator_input", "Indicator inputs failed validation.", 422
         ) from None
-    intelligence = calculate_ema_intelligence([float(c.close) for c in closed], values)
+    swings = calculate_market_structure(closed)
+    structure, pivots = analyze_structure(closed, swings)
+    patterns = detect_patterns(closed, pivots, values)
+    flip = calculate_flip(
+        closes,
+        intelligence,
+        values,
+        FlipRules(
+            flip_max_bars,
+            flip_strict,
+            flip_min_separation,
+            flip_outcome_bars,
+            flip_outcome_target,
+        ),
+    )
+    regimes = classify_regimes(closes, values["atr"], intelligence, flip, structure)
+    higher_times: list[datetime] = []
+    higher_alignment: dict[datetime, str | None] = {}
+    if comparison_timeframe is not None:
+        order = list(Timeframe)
+        if order.index(comparison_timeframe) <= order.index(timeframe):
+            raise AppError(
+                "invalid_comparison_timeframe",
+                "Select a higher comparison timeframe.",
+                422,
+            )
+        higher = read_daily(
+            request.app.state.database,
+            instrument_id,
+            datetime(1970, 1, 1, tzinfo=UTC),
+            end,
+            10001,
+            provider,
+            comparison_timeframe,
+            price_basis,
+            False,
+        )
+        if len(higher) > 10000:
+            raise AppError(
+                "indicator_history_limit", "Comparison history exceeds 10000 bars.", 422
+            )
+        higher_times = [c.open_time for c in higher]
+        higher_closed = [c for c in higher if c.is_closed]
+        try:
+            higher_values = calculate(higher_closed, period, fast, slow, signal)
+        except ValueError:
+            raise AppError(
+                "invalid_indicator_input", "Comparison series failed validation.", 422
+            ) from None
+        higher_points = calculate_ema_intelligence(
+            [float(c.close) for c in higher_closed], higher_values
+        )
+        higher_alignment = {
+            bar.open_time: value["alignment"]
+            for bar, value in zip(higher_closed, higher_points, strict=True)
+        }
+
     indexes = [i for i, candle in enumerate(closed) if candle.open_time >= start]
+    first_index = indexes[0] if indexes else len(closed)
+    comparison = align_higher_timeframe(
+        [bar.open_time for bar in closed], higher_times, higher_alignment
+    )
+
     return {
         "version": "1.0",
         "ema_intelligence_version": EMA_INTELLIGENCE_VERSION,
+        "market_structure_version": MARKET_STRUCTURE_VERSION,
+        "ema_flip_version": EMA_FLIP_VERSION,
+        "pattern_version": "1.0",
+        "regime_version": REGIME_VERSION,
+        "comparison_timeframe": comparison_timeframe,
+        "flip_statistics": {
+            "start": start,
+            "end": end,
+            "outcome_bars": flip_outcome_bars,
+            "target_percent": flip_outcome_target,
+            **summarize_flip_outcomes(flip, first_index, flip_outcome_bars),
+        },
         "period": period,
         "provider_id": provider,
         "timeframe": timeframe,
@@ -203,6 +307,12 @@ def indicators(
             {
                 "open_time": closed[i].open_time,
                 "ema_intelligence": intelligence[i],
+                "confirmed_swings": swings[i],
+                "structure": structure[i],
+                "ema_flip": flip[i],
+                "patterns": patterns[i],
+                "regimes": regimes[i],
+                "higher_alignment": comparison[i],
                 **{name: output[i] for name, output in values.items()},
             }
             for i in indexes

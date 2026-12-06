@@ -4,7 +4,7 @@ import { readChartPreferences, type ChartPreferences } from './chartPreferences'
 
 type ChartSelection = { symbol: string; interval: string };
 export type WorkspacePanel = 'watchlist' | 'info' | 'data' | 'news' | 'calendar' | null;
-type WorkspaceDialog = 'add-watchlist' | 'help' | null;
+type WorkspaceDialog = 'add-watchlist' | null;
 type WorkspaceState = {
   sidebarPanel: WorkspacePanel;
   setSidebarPanel: (sidebarPanel: WorkspacePanel) => void;

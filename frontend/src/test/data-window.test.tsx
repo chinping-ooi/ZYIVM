@@ -78,25 +78,45 @@ beforeEach(() => {
       is_closed: false,
     },
   ]);
-  vi.mocked(fetchIndicators).mockResolvedValue([
-    { open_time: series.first_time, ema_20: null, bb_basis: null },
-    {
-      open_time: series.last_time,
-      ema_20: 13,
-      ema_50: null,
-      bb_basis: 12.5,
-      bb_upper: 16,
-      bb_lower: 9,
-      ema_intelligence: {
-        alignment: 'bullish',
-        crossed_above: [10, 20],
-        crossed_below: [],
-        slopes: { '20': 1.25 },
-        spread_percent: 3,
-        close_to_ema20_percent: 2,
+  vi.mocked(fetchIndicators).mockResolvedValue({
+    points: [
+      { open_time: series.first_time, ema_20: null, bb_basis: null },
+      {
+        open_time: series.last_time,
+        ema_20: 13,
+        ema_50: null,
+        bb_basis: 12.5,
+        bb_upper: 16,
+        bb_lower: 9,
+        confirmed_swings: [
+          { side: 'high', label: 'HH', pivot_open_time: series.first_time, price: '14.25' },
+        ],
+        ema_intelligence: {
+          alignment: 'bullish',
+          crossed_above: [10, 20],
+          crossed_below: [],
+          slopes: { '20': 1.25 },
+          slopes_percent: { '20': 0.75 },
+          slope_lookback: 5,
+          distance_first: 5,
+          distance_second: 20,
+          distance_price: 1,
+          distance_percent: 6.67,
+          spread_percent: 3,
+          close_to_ema20_percent: 2,
+        },
       },
+    ],
+    flipStatistics: {
+      outcome_bars: 10,
+      target_percent: 2,
+      evaluated: 0,
+      pending: 0,
+      unavailable: 0,
+      successful: 0,
+      success_rate_percent: null,
     },
-  ]);
+  });
 });
 it('aligns closed candle OHLCV and Python outputs by UTC timestamp and switches historical bars', async () => {
   mount();
@@ -108,7 +128,11 @@ it('aligns closed candle OHLCV and Python outputs by UTC timestamp and switches 
   const intelligence = screen.getByRole('region', { name: 'EMA Intelligence' });
   expect(intelligence).toHaveTextContent('Bullish');
   expect(intelligence).toHaveTextContent('10, 20');
-  fireEvent.change(screen.getByLabelText('Research candle'), {
+  expect(intelligence).toHaveTextContent('EMA 20 slope · 5 bars (%)0.75');
+  const structure = screen.getByRole('region', { name: 'Market Structure' });
+  expect(structure).toHaveTextContent('HH');
+  expect(structure).toHaveTextContent('14.25');
+  fireEvent.change(screen.getByRole('combobox', { name: 'Research candle' }), {
     target: { value: series.first_time },
   });
   expect(within(ohlcv).getByText('Volume').nextElementSibling).toHaveTextContent('—');
@@ -120,10 +144,10 @@ it('aligns closed candle OHLCV and Python outputs by UTC timestamp and switches 
 it('requires explicit source/basis selection when multiple exact series match', async () => {
   vi.mocked(fetchStoredSeries).mockResolvedValue([series, { ...series, price_basis: 'raw' }]);
   mount();
-  await screen.findByLabelText('Research source');
+  await screen.findByRole('combobox', { name: 'Research source' });
   expect(fetchCandles).not.toHaveBeenCalled();
   expect(fetchIndicators).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByLabelText('Research source'), {
+  fireEvent.change(screen.getByRole('combobox', { name: 'Research source' }), {
     target: { value: '1|yfinance|1D|raw' },
   });
   await waitFor(() =>
@@ -178,8 +202,33 @@ it('opens the EMA chart directly on Analysis and reads the selected stored serie
   expect(await screen.findByRole('region', { name: 'EMA research chart' })).toBeInTheDocument();
   expect(picker).toHaveTextContent('AAPL');
   expect(screen.getByRole('button', { name: '1m' })).toBeDisabled();
+  const options = screen.getByRole('region', { name: 'Indicators' });
+  const candleSection = screen.getByRole('region', { name: 'Research candle' });
+  const indicatorHeading = within(options).getByRole('heading', { name: 'Indicators' });
+  const indicatorDisclosure = indicatorHeading.closest('details');
+  fireEvent.click(indicatorHeading);
+  expect(indicatorDisclosure).not.toHaveAttribute('open');
+  expect(within(candleSection).getByRole('combobox', { name: 'Research candle' })).toBeVisible();
+  fireEvent.click(indicatorHeading);
+  expect(indicatorDisclosure).toHaveAttribute('open');
+  const master = within(options).getByLabelText('Show EMA lines');
+  const ema20 = within(options).getByLabelText('EMA 20', { exact: true });
+  expect(ema20.closest('details')).not.toHaveAttribute('open');
+  fireEvent.click(within(options).getByText('EMA', { exact: true }));
+  expect(ema20).toBeChecked();
+  expect(within(options).getByLabelText('Chart patterns')).toBeChecked();
+  fireEvent.click(master);
+  expect(screen.queryByRole('region', { name: 'EMA values' })).not.toBeInTheDocument();
+  expect(ema20).toBeChecked();
+  fireEvent.click(master);
+  expect(screen.getByRole('region', { name: 'EMA values' })).toHaveTextContent('EMA 20');
+  fireEvent.click(ema20);
+  expect(screen.getByRole('region', { name: 'EMA values' })).not.toHaveTextContent(/EMA 20\b/);
+  expect(fetchIndicators).not.toHaveBeenCalledWith(weekly);
   fireEvent.click(screen.getByRole('button', { name: '1W' }));
   expect(screen.getByRole('button', { name: '1W' })).toHaveAttribute('aria-pressed', 'true');
+  await waitFor(() => expect(fetchIndicators).toHaveBeenCalledWith(weekly));
+  expect(await screen.findByLabelText('EMA 20', { exact: true })).not.toBeChecked();
   fireEvent.click(picker);
   const dialog = screen.getByRole('dialog', { name: 'Research symbol search' });
   fireEvent.change(
