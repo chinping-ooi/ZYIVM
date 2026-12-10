@@ -8,6 +8,7 @@ import {
   CalendarDays,
   ChartNoAxesCombined,
   ChartLine,
+  ScanSearch,
   History,
   Landmark,
   Settings2,
@@ -65,6 +66,15 @@ export function WorkspaceTools({ onOpenSettings }: { onOpenSettings: () => void 
           className="button button-ghost button-icon"
         >
           <ChartLine aria-hidden="true" />
+        </NavLink>
+        <NavLink
+          to="/screener"
+          aria-label="Screener"
+          title="Screener"
+          onClick={() => setSidebarPanel(null)}
+          className="button button-ghost button-icon"
+        >
+          <ScanSearch aria-hidden="true" />
         </NavLink>
         <NavLink
           to="/backtesting"

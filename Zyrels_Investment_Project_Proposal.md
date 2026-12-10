@@ -1217,3 +1217,15 @@ This document is the consolidated proposal, not evidence that production functio
 - [x] Validated import support for Malaysia statements, BNM/PMI observations and corporate/central-bank events.
 - [ ] Automatic Malaysia/BNM ingestion and broader US statement taxonomy coverage.
 - [ ] Final browser acceptance of the explicit Apply-date control.
+
+### Phase 07 — Market Screener progress
+
+- [x] Screen synced series only, one provider and price basis per row, using shared `calculate` and EMA Intelligence results.
+- [x] Filters for market, timeframe, trend, EMA status, RSI, price, volume and ATR percent. Results show scope, UTC bar time in Asia/Kuala_Lumpur, missing inputs, search and sort.
+- [x] Annual fundamental filters reuse `financial_analysis` v1.0 when a snapshot subject equals the symbol. Null ratios stay N/A.
+- [x] Symbol opens a mapped TradingView chart; every row opens its stored Analysis series.
+- [x] Saved screens in PostgreSQL (`0008_saved_screens`). Draft filters stay in Zustand.
+- [x] Empty, configuration and error states. Startup does not require credentials.
+- [ ] EMA Flip, BOS and CHoCH predicates. No screener threshold is specified.
+- [ ] SEC CIK-to-ticker mapping, macro-to-symbol joins, prediction probability, DCF and peer comparison.
+- [ ] Live browser pass against a populated synced pool in this environment.

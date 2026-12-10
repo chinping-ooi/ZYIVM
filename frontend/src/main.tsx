@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router';
 import { AppLayout } from './components/layout/AppLayout';
 import { ResearchPage } from './pages/ResearchPage';
+import { ScreenerPage } from './pages/ScreenerPage';
 import { BacktestingPage } from './pages/BacktestingPage';
 import { WorkspacePage } from './pages/WorkspacePage';
 import './styles.css';
@@ -19,6 +20,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
             <Route index element={<WorkspacePage />} />
             <Route path="analysis" element={<WorkspacePage analysis />} />
             <Route path="backtesting" element={<BacktestingPage />} />
+            <Route path="screener" element={<ScreenerPage />} />
             <Route path="research" element={<ResearchPage />} />
             <Route path="data" element={<Navigate to="/?settings=open" replace />} />
             <Route path="settings" element={<Navigate to="/?settings=open" replace />} />

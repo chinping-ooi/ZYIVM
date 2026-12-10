@@ -2220,3 +2220,69 @@ code {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.screener-page .screener-actions,
+.screener-page .screener-saved {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+}
+
+.screener-page .screener-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+
+.screener-page .screener-check input {
+  width: 16px;
+  min-height: 16px;
+}
+
+.screener-page details {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 10px;
+}
+
+.screener-page summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.screener-page .screener-table {
+  overflow-x: auto;
+  margin: 16px 0;
+}
+
+.screener-page table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.screener-page th,
+.screener-page td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.screener-page td small {
+  display: block;
+  color: #64748b;
+}
+
+.screener-page .screener-wrap {
+  white-space: normal;
+  min-width: 220px;
+}
+
+.screener-page .screener-empty {
+  margin: 16px 0;
+  color: #64748b;
+}

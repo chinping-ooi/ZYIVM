@@ -365,3 +365,13 @@ Enter a verified SEC CIK to fetch USD US-GAAP statements. Select FRED CPI/PPI/ra
 Malaysia statements, BNM observations, PMI and research calendar events use the validated official-data JSON import. Fill source URLs, publication dates, revision IDs and full-unit values in the UI template. Corporate events preserve actual, expected and previous values independently. Automatic Malaysia/BNM ingestion and full statement taxonomy coverage remain unimplemented.
 
 Verification used a real SEC AAPL fetch (284 normalized report groups), migration application, saved snapshot reading and a historical FRED GDP vintage (19 observations as known on 2025-01-01). A current-vintage FRED attempt failed before the historical request succeeded. The UI rendered real financial metrics and archived GDP. Automated tests cover date cutoffs, revisions, units, ratios, missing data and imports. Final date control now uses explicit Apply after browser date-entry automation did not reliably commit. Its final browser acceptance remains unverified because browser tools became unavailable.
+
+### Phase 07 — Market Screener
+
+Use the existing startup commands. From `backend`, apply migrations with `uv run alembic upgrade head` so `0008_saved_screens` exists after the Phase 06 snapshot table. Open **Screener** from the right icon sidebar or [Market screener](http://127.0.0.1:5173/screener).
+
+The page screens stored candles only. Each row keeps one provider, timeframe and price basis. RSI, ATR and EMA status come from the shared Python engine; annual market cap, valuation, growth and financial ratios come from `financial_analysis` v1.0. A financial snapshot is used only when its subject equals the instrument symbol and only one provider stored that subject. SEC CIK snapshots are not mapped onto tickers. Missing inputs stay N/A. Bar times are stored in UTC and shown in Asia/Kuala_Lumpur; the display zone does not rebuild bars.
+
+`POST /api/v1/screener/run` accepts the filter body. Saved screens are `GET`/`PUT /api/v1/screener/screens` and `DELETE /api/v1/screener/screens/{name}`. A mapped symbol opens Supercharts. Every row can open its stored series on Analysis. The official TradingView screener widget is not used: it screens TradingView's universe and cannot apply this engine to the synced research pool or save screens in PostgreSQL.
+
+EMA Flip, BOS, CHoCH, prediction probability, macro-to-symbol joins, DCF and peer comparison are listed on the page and are not inferred. Forex and gold stay in **Other synced assets** unless their stored exchange is an explicit US or Malaysia stock MIC.
