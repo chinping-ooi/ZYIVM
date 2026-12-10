@@ -65,7 +65,10 @@ OMITTED_FILTERS = (
     ),
     OmittedFilter(
         name="Prediction probability",
-        reason="No prediction model is implemented. Scores are not invented.",
+        reason=(
+            "The historical-frequency baseline is not a calibrated probability, "
+            "and no screener threshold is specified."
+        ),
     ),
     OmittedFilter(
         name="Macro series",

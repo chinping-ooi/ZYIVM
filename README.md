@@ -374,4 +374,16 @@ The page screens stored candles only. Each row keeps one provider, timeframe and
 
 `POST /api/v1/screener/run` accepts the filter body. Saved screens are `GET`/`PUT /api/v1/screener/screens` and `DELETE /api/v1/screener/screens/{name}`. A mapped symbol opens Supercharts. Every row can open its stored series on Analysis. The official TradingView screener widget is not used: it screens TradingView's universe and cannot apply this engine to the synced research pool or save screens in PostgreSQL.
 
-EMA Flip, BOS, CHoCH, prediction probability, macro-to-symbol joins, DCF and peer comparison are listed on the page and are not inferred. Forex and gold stay in **Other synced assets** unless their stored exchange is an explicit US or Malaysia stock MIC.
+EMA Flip, BOS, CHoCH, prediction probability, macro-to-symbol joins, DCF and peer comparison are listed on the page and are not inferred. Forex and gold stay in **Other synced assets** unless their stored exchange is an explicit US or Malaysia stock MIC. The screener does not filter on prediction frequency: the Phase 08 baseline is not a calibrated probability, and no screener threshold is specified.
+
+### Phase 08 — Prediction
+
+Use the existing startup commands. From `backend`, apply migrations with `uv run alembic upgrade head` so `0009_predictions` creates `zyinv_prediction_runs`, `zyinv_predictions` and `zyinv_prediction_outcomes`. Open **Prediction** from the right icon sidebar or [Prediction](http://127.0.0.1:5173/prediction).
+
+The page reads one stored candle series. It does not mix providers or price bases, and it does not calculate a series longer than 10000 closed bars. Output is a research frequency, not an order. `probability` stays empty until a calibration method is specified. The model version is `historical-frequency-1.0`. Rules are in [Prediction baseline v1.0](docs/research/PREDICTION_BASELINE.md).
+
+`POST /api/v1/predictions/runs` requires the series, target, horizon, minimum training labels and test-window length. Price direction has no written default horizon: up, down and exact-equality neutral compare the close `h` closed bars later. EMA Flip success reuses the shared Flip v1.2 outcome. Enter 10 and 2% to use that specification. Walk-forward freezes class counts at the first bar of each test block. Later bars do not change an earlier block.
+
+`GET /api/v1/predictions/runs` lists saved runs. `POST /api/v1/predictions/runs/{id}/evaluate` compares pending rows with candles stored since the run. It writes the actual class and does not refit the saved frequency. Times are stored in UTC and shown in Asia/Kuala_Lumpur. The display zone does not rebuild bars.
+
+Trend continuation, trend reversal, breakout, support/resistance break, target hit, volatility change and a scikit-learn comparison are not implemented. No label rule or calibration method is specified for them. Horizon, training size and test-window defaults for price direction are left for CHIN PING to set.

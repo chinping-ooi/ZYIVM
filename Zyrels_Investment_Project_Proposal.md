@@ -1229,3 +1229,18 @@ This document is the consolidated proposal, not evidence that production functio
 - [ ] EMA Flip, BOS and CHoCH predicates. No screener threshold is specified.
 - [ ] SEC CIK-to-ticker mapping, macro-to-symbol joins, prediction probability, DCF and peer comparison.
 - [ ] Live browser pass against a populated synced pool in this environment.
+
+### Phase 08 — Prediction progress
+
+- [x] Historical-frequency baseline v1.0 for price direction and EMA Flip success. Frequencies are stored separately from probability, which stays null. See [Prediction baseline v1.0](docs/research/PREDICTION_BASELINE.md).
+- [x] Price direction uses the sign of the close exactly N bars later. Neutral is exact equality. A nonpositive close is unavailable. N is required because no default is specified.
+- [x] EMA Flip success reuses `calculate_flip` v1.2. The specified defaults are 10 bars and 2%. The run records the submitted values.
+- [x] Expanding walk-forward folds. A fold freezes class counts from labels whose horizon bar is already stored at the first test decision. Test blocks do not overlap and are not shuffled.
+- [x] Outcome tracking writes the actual class when that horizon bar is stored, without refitting the saved frequency.
+- [x] PostgreSQL `zyinv_prediction_runs`, `zyinv_predictions` and `zyinv_prediction_outcomes` in migration `0009_predictions`.
+- [x] Prediction page with empty, configuration and error states. Times display in Asia/Kuala_Lumpur.
+- [ ] Calibrated probabilities. No calibration method is specified.
+- [ ] Trend continuation, trend reversal, breakout, S/R break, target hit and volatility change. No label rules are specified.
+- [ ] Scikit-learn comparison baseline. Not added in this version.
+- [ ] Research defaults for the price-direction horizon, minimum training labels and test-window length. These need CHIN PING's decision.
+- [ ] Live browser pass against a populated synced series in this environment.
