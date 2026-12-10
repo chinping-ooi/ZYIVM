@@ -14,7 +14,9 @@ from app.core.database import Database
 from app.modules.backtesting.routes import router as backtesting_router
 from app.modules.market.routes import router as market_router
 from app.modules.monitor.routes import router as monitor_router
+from app.modules.prediction.routes import router as prediction_router
 from app.modules.research.routes import router as research_router
+from app.modules.screener.routes import router as screener_router
 from app.modules.system.connections import ConnectionChecks
 from app.modules.system.schemas import ProviderStatuses, SystemStatus
 from app.modules.system.service import VERSION, provider_statuses
@@ -38,6 +40,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title=settings.app_name, version=VERSION, lifespan=lifespan)
     app.include_router(market_router)
     app.include_router(research_router)
+    app.include_router(screener_router)
+    app.include_router(prediction_router)
     app.include_router(backtesting_router)
     app.include_router(monitor_router)
     app.state.settings = settings

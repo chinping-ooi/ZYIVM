@@ -1217,3 +1217,30 @@ This document is the consolidated proposal, not evidence that production functio
 - [x] Validated import support for Malaysia statements, BNM/PMI observations and corporate/central-bank events.
 - [ ] Automatic Malaysia/BNM ingestion and broader US statement taxonomy coverage.
 - [ ] Final browser acceptance of the explicit Apply-date control.
+
+### Phase 07 — Market Screener progress
+
+- [x] Screen synced series only, one provider and price basis per row, using shared `calculate` and EMA Intelligence results.
+- [x] Filters for market, timeframe, trend, EMA status, RSI, price, volume and ATR percent. Results show scope, UTC bar time in Asia/Kuala_Lumpur, missing inputs, search and sort.
+- [x] Annual fundamental filters reuse `financial_analysis` v1.0 when a snapshot subject equals the symbol. Null ratios stay N/A.
+- [x] Symbol opens a mapped TradingView chart; every row opens its stored Analysis series.
+- [x] Saved screens in PostgreSQL (`0008_saved_screens`). Draft filters stay in Zustand.
+- [x] Empty, configuration and error states. Startup does not require credentials.
+- [ ] EMA Flip, BOS and CHoCH predicates. No screener threshold is specified.
+- [ ] SEC CIK-to-ticker mapping, macro-to-symbol joins, prediction probability, DCF and peer comparison.
+- [ ] Live browser pass against a populated synced pool in this environment.
+
+### Phase 08 — Prediction progress
+
+- [x] Historical-frequency baseline v1.0 for price direction and EMA Flip success. Frequencies are stored separately from probability, which stays null. See [Prediction baseline v1.0](docs/research/PREDICTION_BASELINE.md).
+- [x] Price direction uses the sign of the close exactly N bars later. Neutral is exact equality. A nonpositive close is unavailable. N is required because no default is specified.
+- [x] EMA Flip success reuses `calculate_flip` v1.2. The specified defaults are 10 bars and 2%. The run records the submitted values.
+- [x] Expanding walk-forward folds. A fold freezes class counts from labels whose horizon bar is already stored at the first test decision. Test blocks do not overlap and are not shuffled.
+- [x] Outcome tracking writes the actual class when that horizon bar is stored, without refitting the saved frequency.
+- [x] PostgreSQL `zyinv_prediction_runs`, `zyinv_predictions` and `zyinv_prediction_outcomes` in migration `0009_predictions`.
+- [x] Prediction page with empty, configuration and error states. Times display in Asia/Kuala_Lumpur.
+- [ ] Calibrated probabilities. No calibration method is specified.
+- [ ] Trend continuation, trend reversal, breakout, S/R break, target hit and volatility change. No label rules are specified.
+- [ ] Scikit-learn comparison baseline. Not added in this version.
+- [ ] Research defaults for the price-direction horizon, minimum training labels and test-window length. These need CHIN PING's decision.
+- [ ] Live browser pass against a populated synced series in this environment.

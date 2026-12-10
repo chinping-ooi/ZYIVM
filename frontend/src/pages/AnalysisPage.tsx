@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { CandlestickChart, ChartLine, Search } from 'lucide-react';
 import { Modal } from '../components/common/Modal';
 import { useQuery } from '@tanstack/react-query';
@@ -38,7 +39,9 @@ export function AnalysisPage({
   const [showEma, setShowEma] = useState(true);
   const [comparison, setComparison] = useState('');
   const chartSelection = useWorkspace((state) => state.chartSelection);
-  const [chosen, setChosen] = useState<string>();
+  const [params] = useSearchParams();
+  const requestedSeries = params.get('series') || undefined;
+  const [chosen, setChosen] = useState<string | undefined>(requestedSeries);
   const catalog = useQuery({
     queryKey: ['market', 'series'],
     queryFn: fetchStoredSeries,
@@ -218,6 +221,12 @@ export function AnalysisPage({
       {catalog.data?.length === 0 && (
         <p>No stored research series. Sync history in Settings first.</p>
       )}
+      {requestedSeries &&
+        chosen === requestedSeries &&
+        catalog.data &&
+        !catalog.data.some((row) => seriesKey(row) === requestedSeries) && (
+          <p role="status">That stored series is not in the database.</p>
+        )}
       {selected && (
         <ResearchDataWindow
           key={seriesKey(selected)}
