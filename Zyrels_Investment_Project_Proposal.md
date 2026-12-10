@@ -1208,3 +1208,12 @@ This document is the consolidated proposal, not evidence that production functio
 - User UI revision: remove the TradingView chart help modal and its Chart help icon from the workspace.
 
 - Sidebar visibility revision: keep functional right-rail actions visible on all pages and provide shared research drawers on Backtesting.
+
+### Phase 06 — Fundamental & Macro progress
+
+- [x] Versioned financial/macro definitions, SEC company-facts adapter, explicit FRED vintage requests and financial ratios.
+- [x] Immutable PostgreSQL snapshots, idempotent saves, source URLs, report periods, publication dates, revisions and currency.
+- [x] Bilingual research page, snapshot selection, as-of filtering, JSON import/export and permanent sidebar entry.
+- [x] Validated import support for Malaysia statements, BNM/PMI observations and corporate/central-bank events.
+- [ ] Automatic Malaysia/BNM ingestion and broader US statement taxonomy coverage.
+- [ ] Final browser acceptance of the explicit Apply-date control.

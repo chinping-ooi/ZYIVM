@@ -9,6 +9,7 @@ import {
   ChartNoAxesCombined,
   ChartLine,
   History,
+  Landmark,
   Settings2,
   Plus,
 } from 'lucide-react';
@@ -73,6 +74,15 @@ export function WorkspaceTools({ onOpenSettings }: { onOpenSettings: () => void 
           className="button button-ghost button-icon"
         >
           <History aria-hidden="true" />
+        </NavLink>
+        <NavLink
+          to="/research"
+          aria-label="Fundamentals and Macro · 基本面与宏观"
+          title="Fundamentals and Macro · 基本面与宏观"
+          className="button button-ghost button-icon"
+          onClick={() => setSidebarPanel(null)}
+        >
+          <Landmark aria-hidden="true" />
         </NavLink>
         <ToolbarButton
           icon={Settings2}

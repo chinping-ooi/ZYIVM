@@ -355,3 +355,13 @@ Guide rule entries stack the title, English explanation and Chinese translation 
 The former TradingView chart help dialog and Chart help rail action have been removed. The Backtesting question-mark action opens its dedicated bilingual guide.
 
 All right-sidebar actions stay visible across workspace pages. Backtesting can open the shared research drawers directly.
+
+### Phase 06 — Fundamental and Macro Research
+
+Use the existing startup commands. Apply the new migration from backend with `uv run alembic upgrade head`. Open **Fundamentals and Macro** from the fixed right sidebar or [Research](http://127.0.0.1:5173/research).
+
+Enter a verified SEC CIK to fetch USD US-GAAP statements. Select FRED CPI/PPI/rate/GDP/employment/yield/dollar series to request an explicit historical vintage. Both use the existing backend SEC/FRED configuration. Select a saved PostgreSQL snapshot, choose an as-of date and click **Apply date**. Date-only financial publications become eligible the next UTC day. Reports retain source, report period, publication date, revision and currency. Financial ratios display N/A when their inputs are unavailable. Archived results export as JSON.
+
+Malaysia statements, BNM observations, PMI and research calendar events use the validated official-data JSON import. Fill source URLs, publication dates, revision IDs and full-unit values in the UI template. Corporate events preserve actual, expected and previous values independently. Automatic Malaysia/BNM ingestion and full statement taxonomy coverage remain unimplemented.
+
+Verification used a real SEC AAPL fetch (284 normalized report groups), migration application, saved snapshot reading and a historical FRED GDP vintage (19 observations as known on 2025-01-01). A current-vintage FRED attempt failed before the historical request succeeded. The UI rendered real financial metrics and archived GDP. Automated tests cover date cutoffs, revisions, units, ratios, missing data and imports. Final date control now uses explicit Apply after browser date-entry automation did not reliably commit. Its final browser acceptance remains unverified because browser tools became unavailable.

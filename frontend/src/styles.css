@@ -2166,3 +2166,57 @@ code {
   opacity: 1;
   cursor: not-allowed;
 }
+
+.research-page > details,
+.research-page > section > details {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 10px;
+  margin: 10px 0;
+}
+
+.research-page summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.research-controls,
+.research-metric-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 10px 0;
+}
+
+.research-provider-form {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+
+.research-page h2 {
+  font-size: 15px;
+}
+
+.research-page textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: 12px/1.6 monospace;
+  border: 1px solid var(--border);
+  padding: 8px;
+}
+
+.research-page .card-note {
+  overflow-wrap: anywhere;
+}
+
+.research-observations {
+  max-height: 480px;
+}
+
+@media (max-width: 720px) {
+  .research-controls,
+  .research-metric-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
